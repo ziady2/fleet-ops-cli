@@ -1,0 +1,109 @@
+"""CLI entry point for fleet operations."""
+
+import argparse
+import sys
+
+from . import __version__
+from .config import Config
+from .exceptions import ConfigurationError
+from .health import HealthChecker
+from .logging_config import setup_logging
+from .storage import Storage
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Build the argument parser."""
+    parser = argparse.ArgumentParser(
+        prog="fleet-ops",
+        description="Fleet Operations & Logistics Management CLI",
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
+    )
+    parser.add_argument(
+        "--data-dir",
+        default="./data",
+        help="Path to data storage directory",
+    )
+    parser.add_argument(
+        "--log-level",
+        default="INFO",
+        choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
+        help="Logging level",
+    )
+    sub = parser.add_subparsers(dest="command")
+    sub.add_parser("health", help="Run health checks")
+    list_cmd = sub.add_parser("list", help="List records")
+    list_cmd.add_argument("collection", help="Collection name")
+    list_cmd.add_argument(
+        "--offset", type=int, default=0, help="Pagination offset"
+    )
+    list_cmd.add_argument("--limit", type=int, default=50, help="Page size")
+    sub.add_parser("collections", help="List all collections")
+    export_cmd = sub.add_parser("export", help="Export data")
+    export_cmd.add_argument("collection", help="Collection to export")
+    export_cmd.add_argument(
+        "--format",
+        choices=["csv", "json"],
+        default="json",
+        help="Export format",
+    )
+    export_cmd.add_argument("--output", default=None, help="Output file path")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Main entry point for the CLI."""
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    logger = setup_logging(level=args.log_level)
+    try:
+        app_config = Config()
+        app_config.validate()
+        storage = Storage(args.data_dir)
+    except ConfigurationError as exc:
+        logger.error("Configuration error: %s", exc)
+        return 1
+    if args.command == "health":
+        checker = HealthChecker(storage)
+        result = checker.check()
+        print(f"Status: {result['status']}")
+        return 0 if result["status"] == "healthy" else 1
+    if args.command == "collections":
+        for name in storage.list_collections():
+            print(name)
+        return 0
+    if args.command == "list":
+        items = storage.load(args.collection)
+        offset = max(0, args.offset)
+        page = items[offset : offset + args.limit]
+        for item in page:
+            print(item)
+        return 0
+    if args.command == "export":
+        from .exporters import export_to_csv, export_to_json
+
+        items = storage.load(args.collection)
+        if not items:
+            print("No data to export.")
+            return 0
+        if args.format == "csv":
+            content = export_to_csv(items)
+        else:
+            content = export_to_json(items)
+        if args.output:
+            from .exporters import write_export_file
+
+            write_export_file(content, args.output)
+            print(f"Exported to {args.output}")
+        else:
+            print(content)
+        return 0
+    parser.print_help()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
