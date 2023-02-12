@@ -62,4 +62,3 @@ class Storage:
             if fname.endswith(".json"):
                 result.append(fname[:-5])
         return result
-
