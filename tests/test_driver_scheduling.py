@@ -152,4 +152,3 @@ class TestDriverScheduling:
         )
         items = mgr.list_items()
         assert len(items) == 1
-
