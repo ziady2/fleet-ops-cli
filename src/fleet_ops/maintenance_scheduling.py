@@ -98,4 +98,3 @@ class MaintenanceSchedulingManager(BaseManager):
             schedule["updated_at"] = current_timestamp()
         self._audit("reschedule", schedule_id, {"new_date": new_date})
         return schedule
-
