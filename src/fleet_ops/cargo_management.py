@@ -82,3 +82,4 @@ class CargoManagementManager(BaseManager):
         """Get all hazardous cargo items."""
         items = self.list_unbound()
         return [c for c in items if c.get("classification") == "hazardous"]
+
