@@ -58,4 +58,3 @@ class GpsTrackingManager(BaseManager):
         """Get GPS records within a geofence."""
         items = self.list_unbound()
         return [r for r in items if r.get("geofence_id") == geofence_id]
-
