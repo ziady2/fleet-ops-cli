@@ -86,3 +86,4 @@ class MetricsCollector:
             self._counters.clear()
             self._timers.clear()
             self._gauges.clear()
+
