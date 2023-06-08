@@ -82,3 +82,4 @@ class RoutePlanningManager(BaseManager):
             "fuel_rate": fuel_rate,
             "estimated_fuel_liters": estimated_fuel,
         }
+
