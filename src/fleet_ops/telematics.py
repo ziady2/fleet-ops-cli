@@ -62,3 +62,4 @@ class TelematicsManager(BaseManager):
             for t in items
             if t.get("vehicle_id") == vehicle_id and t.get("diagnostic_codes")
         ]
+
