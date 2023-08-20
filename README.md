@@ -392,3 +392,4 @@ This project is licensed under the MIT License. See [LICENSE](LICENSE) for detai
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md) for a history of changes.
+
