@@ -100,4 +100,3 @@ class DeliveryTrackingManager(BaseManager):
             {"signature": signature},
         )
         return delivery
-
