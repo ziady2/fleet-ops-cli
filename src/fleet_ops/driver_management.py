@@ -88,3 +88,4 @@ class DriverManagementManager(BaseManager):
             driver["updated_at"] = current_timestamp()
         self._audit("update_contact", driver_id, {"phone": phone})
         return driver
+
