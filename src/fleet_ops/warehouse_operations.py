@@ -80,4 +80,3 @@ class WarehouseOperationsManager(BaseManager):
             for i in items
             if i.get("quantity", 0) <= i.get("reorder_level", 0)
         ]
-
