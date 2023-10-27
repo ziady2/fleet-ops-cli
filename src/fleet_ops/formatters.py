@@ -66,4 +66,3 @@ def format_timestamp(ts: str) -> str:
     if not ts:
         return "N/A"
     return ts.replace("T", " ").split("+")[0].split(".")[0]
-
