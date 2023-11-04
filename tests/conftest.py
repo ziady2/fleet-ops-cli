@@ -16,4 +16,3 @@ def default_config():
         "rate_limit_window": 60,
         "rate_limit_max": 1000,
     }
-
