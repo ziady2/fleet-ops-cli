@@ -77,4 +77,3 @@ class RouteOptimizationManager(BaseManager):
             {"new_algorithm": new_algorithm},
         )
         return optimization
-
