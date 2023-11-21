@@ -29,3 +29,4 @@ def truncate_string(value: str, max_length: int = 500) -> str:
     if len(value) > max_length:
         return value[:max_length]
     return value
+
