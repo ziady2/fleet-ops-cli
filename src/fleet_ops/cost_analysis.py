@@ -79,4 +79,3 @@ class CostAnalysisManager(BaseManager):
             record["updated_at"] = current_timestamp()
         self._audit("approve_cost", record_id, {"approver": approver})
         return record
-
