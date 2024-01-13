@@ -77,4 +77,3 @@ class CustomsClearanceManager(BaseManager):
         """Get all pending customs clearances."""
         items = self.list_unbound()
         return [r for r in items if r.get("clearance_status") == "pending"]
-
