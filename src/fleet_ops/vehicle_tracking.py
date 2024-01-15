@@ -84,3 +84,4 @@ class VehicleTrackingManager(BaseManager):
             vehicle["updated_at"] = current_timestamp()
         self._audit("update_mileage", vehicle_id, {"mileage": mileage})
         return vehicle
+
