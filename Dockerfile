@@ -12,4 +12,3 @@ ENV STORAGE_PATH=/app/data
 ENV LOG_LEVEL=INFO
 
 ENTRYPOINT ["fleet-ops"]
-
