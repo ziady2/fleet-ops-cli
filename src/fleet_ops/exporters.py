@@ -37,4 +37,3 @@ def write_export_file(content: str, file_path: str) -> str:
         return file_path
     except OSError as exc:
         raise ExportError(f"Failed to write export file: {exc}") from exc
-
