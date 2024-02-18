@@ -80,3 +80,4 @@ class AccidentReportingManager(BaseManager):
         """Get records by severity."""
         items = self.list_unbound()
         return [i for i in items if i.get("severity") == severity]
+
