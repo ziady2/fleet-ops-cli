@@ -70,3 +70,4 @@ class FuelCardsManager(BaseManager):
         """Get records by driver_id."""
         items = self.list_unbound()
         return [i for i in items if i.get("driver_id") == driver_id]
+
