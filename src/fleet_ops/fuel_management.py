@@ -71,3 +71,4 @@ class FuelManagementManager(BaseManager):
             "add_receipt", record_id, {"receipt_number": receipt_number}
         )
         return record
+
