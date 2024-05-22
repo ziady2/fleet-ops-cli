@@ -70,4 +70,3 @@ class HealthChecker:
             "storage": storage_result,
             "collections": collection_results,
         }
-
