@@ -75,4 +75,3 @@ class TollManagementManager(BaseManager):
             {"transponder_id": transponder_id},
         )
         return record
-
