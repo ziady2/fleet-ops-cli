@@ -152,4 +152,3 @@ class TestCargoManagement:
         )
         items = mgr.list_items()
         assert len(items) == 1
-
