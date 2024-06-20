@@ -71,4 +71,3 @@ class AnalyticsDashboardManager(BaseManager):
             items, key=lambda r: r.get("created_at", ""), reverse=True
         )
         return sorted_items[:limit]
-
