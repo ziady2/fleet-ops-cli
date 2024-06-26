@@ -100,3 +100,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Error tracking with traceback redaction
 - Configuration management via environment variables
 - Docker support with docker-compose
+
