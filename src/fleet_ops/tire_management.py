@@ -75,4 +75,3 @@ class TireManagementManager(BaseManager):
         """Get tires with tread depth below threshold."""
         items = self.list_unbound()
         return [t for t in items if t.get("tread_depth_mm", 999) < min_tread]
-
