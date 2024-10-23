@@ -57,4 +57,3 @@ class FleetOpsApp:
 def run() -> int:
     """Module-level entry point."""
     return main()
-
