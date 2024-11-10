@@ -90,4 +90,3 @@ class DispatchOperationsManager(BaseManager):
             {"delivery_notes": delivery_notes},
         )
         return order
-
