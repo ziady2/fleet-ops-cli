@@ -72,4 +72,3 @@ class LoadManagementManager(BaseManager):
             for l_item in items
             if l_item.get("weight_kg", 0) > max_weight
         ]
-
