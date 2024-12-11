@@ -43,4 +43,3 @@ def setup_logging(
             file_handler.setFormatter(JsonFormatter())
             logger.addHandler(file_handler)
     return logger
-
