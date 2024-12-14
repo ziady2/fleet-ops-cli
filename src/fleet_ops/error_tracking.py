@@ -79,4 +79,3 @@ class ErrorTracker:
             "total": len(errors),
             "by_type": by_type,
         }
-
