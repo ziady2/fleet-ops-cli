@@ -77,3 +77,4 @@ class SafetyManagementManager(BaseManager):
         """Get records by vehicle_id."""
         items = self.list_unbound()
         return [i for i in items if i.get("vehicle_id") == vehicle_id]
+
