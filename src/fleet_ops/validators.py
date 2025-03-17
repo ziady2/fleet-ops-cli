@@ -62,4 +62,3 @@ def validate_coordinates(lat: float, lon: float) -> None:
         raise ValidationError(
             f"Longitude must be between -180 and 180, got {lon}"
         )
-
