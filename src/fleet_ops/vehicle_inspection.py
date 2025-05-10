@@ -78,4 +78,3 @@ class VehicleInspectionManager(BaseManager):
         """Get all failed inspections."""
         items = self.list_unbound()
         return [i for i in items if i.get("result") == "fail"]
-
