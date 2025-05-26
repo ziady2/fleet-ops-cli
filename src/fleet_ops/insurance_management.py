@@ -82,4 +82,3 @@ class InsuranceManagementManager(BaseManager):
             if r.get("expiry_date", "") <= cutoff
             and r.get("expiry_date", "") > ""
         ]
-
