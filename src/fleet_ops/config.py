@@ -78,3 +78,4 @@ class Config:
             "backup_enabled": self.backup_enabled,
             "backup_interval": self.backup_interval,
         }
+
