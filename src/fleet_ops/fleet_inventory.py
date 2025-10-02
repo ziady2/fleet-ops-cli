@@ -90,3 +90,4 @@ class FleetInventoryManager(BaseManager):
             {"depreciation_rate": depreciation_rate},
         )
         return asset
+
