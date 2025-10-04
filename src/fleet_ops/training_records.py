@@ -85,4 +85,3 @@ class TrainingRecordsManager(BaseManager):
             {"score": score},
         )
         return record
-
