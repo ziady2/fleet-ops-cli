@@ -78,3 +78,4 @@ class DriverSchedulingManager(BaseManager):
                         {"schedule_1": s1["id"], "schedule_2": s2["id"]}
                     )
         return conflicts
+
