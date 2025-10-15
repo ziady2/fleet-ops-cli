@@ -41,7 +41,8 @@ class TestJsonFormatter:
         )
         output = formatter.format(record)
         data = json.loads(output)
-        assert "exception" in data
+        assert "error_type" in data
+        assert data["error_type"] == "ValueError"
 
 
 class TestSetupLogging:

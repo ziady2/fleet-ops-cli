@@ -22,7 +22,7 @@ class JsonFormatter(logging.Formatter):
             "line": record.lineno,
         }
         if record.exc_info and record.exc_info[1] is not None:
-            log_entry["exception"] = str(record.exc_info[1])
+            log_entry["error_type"] = type(record.exc_info[1]).__name__
         return json.dumps(log_entry, default=str)
 
 

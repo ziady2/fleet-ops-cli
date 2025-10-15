@@ -16,11 +16,11 @@ class HealthChecker:
         try:
             self.storage.load("_health_check")  # type: ignore[union-attr]
             return {"component": "storage", "status": HEALTH_STATUS_OK}
-        except Exception as exc:
+        except Exception:
             return {
                 "component": "storage",
                 "status": HEALTH_STATUS_UNHEALTHY,
-                "error": str(exc),
+                "error": "health check failed",
             }
 
     def _check_collections(self, collections: list[str]) -> list[dict]:
