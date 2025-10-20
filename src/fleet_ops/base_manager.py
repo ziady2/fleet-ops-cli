@@ -132,3 +132,4 @@ class BaseManager:
     def _allowed_fields(self) -> set:
         """Subclass hook: return set of fields allowed in update()."""
         return set()
+
