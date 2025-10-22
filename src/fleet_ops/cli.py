@@ -6,6 +6,7 @@ import threading
 import time
 
 from . import __version__
+from .base_manager import BaseManager
 from .config import Config
 from .exceptions import ConfigurationError, RateLimitError
 from .health import HealthChecker
@@ -16,6 +17,19 @@ _cli_rate_lock = threading.Lock()
 _cli_rate_timestamps: list[float] = []
 CLI_RATE_LIMIT_MAX = 100
 CLI_RATE_LIMIT_WINDOW = 60
+
+
+def _get_valid_collections() -> set[str]:
+    """Build whitelist of valid collection names from all registered managers."""
+    result: set[str] = set()
+    queue = list(BaseManager.__subclasses__())
+    while queue:
+        cls = queue.pop()
+        name = getattr(cls, "COLLECTION_NAME", None)
+        if name:
+            result.add(name)
+        queue.extend(cls.__subclasses__())
+    return result
 
 
 def _check_cli_rate_limit() -> None:
@@ -96,6 +110,10 @@ def main(argv: list[str] | None = None) -> int:
             print(name)
         return 0
     if args.command == "list":
+        valid = _get_valid_collections()
+        if args.collection not in valid:
+            print(f"Error: unknown collection '{args.collection}'", file=sys.stderr)
+            return 1
         items = storage.load(args.collection)
         offset = max(0, args.offset)
         page = items[offset : offset + args.limit]
@@ -106,7 +124,10 @@ def main(argv: list[str] | None = None) -> int:
         from .exporters import export_to_csv, export_to_json, validate_export_format
 
         validate_export_format(args.format)
-
+        valid = _get_valid_collections()
+        if args.collection not in valid:
+            print(f"Error: unknown collection '{args.collection}'", file=sys.stderr)
+            return 1
         items = storage.load(args.collection)
         if not items:
             print("No data to export.")
