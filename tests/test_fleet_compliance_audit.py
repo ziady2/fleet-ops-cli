@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_compliance_audit import FleetComplianceAuditManager
 from fleet_ops.exceptions import ValidationError
+from fleet_ops.fleet_compliance_audit import FleetComplianceAuditManager
 
 
 class TestFleetComplianceAuditManager:

@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_budgeting import FleetBudgetingManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_budgeting import FleetBudgetingManager
 
 
 class TestFleetBudgetingManager:
@@ -63,9 +63,7 @@ class TestFleetBudgetingManager:
 
     def test_budget_vs_actual(self, tmp_storage, default_config):
         mgr = FleetBudgetingManager(tmp_storage, default_config)
-        item = mgr.create(
-            {"budget_name": "test-budget_name", "department": "test-department", "fiscal_year": "2024"}
-        )
+        item = mgr.create({"budget_name": "test-budget_name", "department": "test-department", "fiscal_year": "2024"})
         result = mgr.budget_vs_actual(item["id"])
         assert result is not None
 

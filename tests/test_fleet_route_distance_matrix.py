@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_route_distance_matrix import FleetRouteDistanceMatrixManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_route_distance_matrix import FleetRouteDistanceMatrixManager
 
 
 class TestFleetRouteDistanceMatrix:

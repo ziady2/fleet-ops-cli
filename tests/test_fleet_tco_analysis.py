@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_tco_analysis import FleetTcoAnalysisManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_tco_analysis import FleetTcoAnalysisManager
 
 
 class TestFleetTcoAnalysis:

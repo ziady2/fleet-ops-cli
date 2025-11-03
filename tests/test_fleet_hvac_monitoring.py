@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_hvac_monitoring import FleetHvacMonitoringManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_hvac_monitoring import FleetHvacMonitoringManager
 
 
 class TestFleetHvacMonitoring:

@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_compliance_risk_scorer import FleetComplianceRiskScorerManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_compliance_risk_scorer import FleetComplianceRiskScorerManager
 
 
 class TestFleetComplianceRiskScorer:

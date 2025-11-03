@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_contract_billing import FleetContractBillingManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_contract_billing import FleetContractBillingManager
 
 
 class TestFleetContractBilling:

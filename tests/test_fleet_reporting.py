@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_reporting import FleetReportingManager
 from fleet_ops.exceptions import ValidationError
+from fleet_ops.fleet_reporting import FleetReportingManager
 
 
 class TestFleetReportingManager:

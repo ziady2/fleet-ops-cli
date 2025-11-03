@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_vendor_audit import FleetVendorAuditManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_vendor_audit import FleetVendorAuditManager
 
 
 class TestFleetVendorAudit:

@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_key_management import FleetKeyManagementManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_key_management import FleetKeyManagementManager
 
 
 class TestFleetKeyManagement:

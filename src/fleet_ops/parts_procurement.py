@@ -2,6 +2,7 @@
 
 from .base_manager import BaseManager
 from .exceptions import ValidationError
+from .validators import sanitize_text
 
 
 class PartsProcurementManager(BaseManager):
@@ -10,6 +11,9 @@ class PartsProcurementManager(BaseManager):
     COLLECTION_NAME = "parts_procurement"
 
     def _validate_data(self, data: dict) -> None:
+        for _key, _val in data.items():
+            if isinstance(_val, str):
+                data[_key] = sanitize_text(_val)
         required = {"supplier", "quantity", "part_number", "part_name"}
         missing = required - set(data.keys())
         if missing:

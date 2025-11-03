@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_last_mile import FleetLastMileManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_last_mile import FleetLastMileManager
 
 
 class TestFleetLastMile:

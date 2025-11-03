@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.exceptions import NotFoundError, ValidationError
 from fleet_ops.cargo_tracking import CargoTrackingManager
+from fleet_ops.exceptions import NotFoundError, ValidationError
 
 
 class TestCargoTracking:

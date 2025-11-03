@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_suspension_monitoring import FleetSuspensionMonitoringManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_suspension_monitoring import FleetSuspensionMonitoringManager
 
 
 class TestFleetSuspensionMonitoring:

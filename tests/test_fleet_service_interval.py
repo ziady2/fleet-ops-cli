@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_service_interval import FleetServiceIntervalManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_service_interval import FleetServiceIntervalManager
 
 
 class TestFleetServiceInterval:

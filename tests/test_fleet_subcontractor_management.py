@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_subcontractor_management import FleetSubcontractorManagementManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_subcontractor_management import FleetSubcontractorManagementManager
 
 
 class TestFleetSubcontractorManagement:

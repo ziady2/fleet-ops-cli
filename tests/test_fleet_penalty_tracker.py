@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_penalty_tracker import FleetPenaltyTrackerManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_penalty_tracker import FleetPenaltyTrackerManager
 
 
 class TestFleetPenaltyTracker:

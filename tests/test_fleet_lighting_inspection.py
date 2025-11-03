@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_lighting_inspection import FleetLightingInspectionManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_lighting_inspection import FleetLightingInspectionManager
 
 
 class TestFleetLightingInspection:

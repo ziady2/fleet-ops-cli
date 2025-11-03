@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.incident_management import IncidentManagementManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.incident_management import IncidentManagementManager
 
 
 class TestIncidentManagementManager:

@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_lease_tracker import FleetLeaseTrackerManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_lease_tracker import FleetLeaseTrackerManager
 
 
 class TestFleetLeaseTracker:

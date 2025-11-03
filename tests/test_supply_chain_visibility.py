@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.supply_chain_visibility import SupplyChainVisibilityManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.supply_chain_visibility import SupplyChainVisibilityManager
 
 
 class TestSupplyChainVisibilityManager:

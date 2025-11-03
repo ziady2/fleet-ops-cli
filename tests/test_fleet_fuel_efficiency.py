@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_fuel_efficiency import FleetFuelEfficiencyManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_fuel_efficiency import FleetFuelEfficiencyManager
 
 
 class TestFleetFuelEfficiency:

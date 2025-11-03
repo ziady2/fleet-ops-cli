@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.parts_procurement import PartsProcurementManager
 from fleet_ops.exceptions import ValidationError
+from fleet_ops.parts_procurement import PartsProcurementManager
 
 
 class TestPartsProcurementManager:

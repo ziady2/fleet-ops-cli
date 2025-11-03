@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_mirror_inspection import FleetMirrorInspectionManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_mirror_inspection import FleetMirrorInspectionManager
 
 
 class TestFleetMirrorInspection:

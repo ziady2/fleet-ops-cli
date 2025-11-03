@@ -3,6 +3,7 @@
 from .base_manager import BaseManager
 from .exceptions import NotFoundError, ValidationError
 from .utils import current_timestamp
+from .validators import sanitize_text
 
 
 class FleetWeightDistributionManager(BaseManager):
@@ -11,6 +12,9 @@ class FleetWeightDistributionManager(BaseManager):
     COLLECTION_NAME = "fleet_weight_distribution"
 
     def _validate_data(self, data: dict) -> None:
+        for _key, _val in data.items():
+            if isinstance(_val, str):
+                data[_key] = sanitize_text(_val)
         required = {"vehicle_id", "total_payload_kg", "front_axle_kg", "rear_axle_kg"}
         missing = required - set(data.keys())
         if missing:

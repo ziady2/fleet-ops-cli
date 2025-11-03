@@ -3,6 +3,7 @@
 from .base_manager import BaseManager
 from .exceptions import NotFoundError, ValidationError
 from .utils import current_timestamp
+from .validators import sanitize_text
 
 
 class DriverPayrollManager(BaseManager):
@@ -11,6 +12,9 @@ class DriverPayrollManager(BaseManager):
     COLLECTION_NAME = "driver_payroll"
 
     def _validate_data(self, data: dict) -> None:
+        for _key, _val in data.items():
+            if isinstance(_val, str):
+                data[_key] = sanitize_text(_val)
         required = {"pay_period_start", "driver_id", "base_rate", "pay_period_end"}
         missing = required - set(data.keys())
         if missing:

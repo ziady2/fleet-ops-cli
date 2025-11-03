@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.vehicle_acquisition import VehicleAcquisitionManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.vehicle_acquisition import VehicleAcquisitionManager
 
 
 class TestVehicleAcquisitionManager:

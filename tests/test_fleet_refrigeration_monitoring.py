@@ -2,10 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_refrigeration_monitoring import (
-    FleetRefrigerationMonitoringManager,
-)
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_refrigeration_monitoring import FleetRefrigerationMonitoringManager
 
 
 class TestFleetRefrigerationMonitoring:

@@ -3,6 +3,7 @@
 from .base_manager import BaseManager
 from .exceptions import NotFoundError, ValidationError
 from .utils import current_timestamp
+from .validators import sanitize_text
 
 
 class FleetDriverCompensationManager(BaseManager):
@@ -15,6 +16,9 @@ class FleetDriverCompensationManager(BaseManager):
     NIGHT_SHIFT_BONUS_PCT = 15.0
 
     def _validate_data(self, data: dict) -> None:
+        for _key, _val in data.items():
+            if isinstance(_val, str):
+                data[_key] = sanitize_text(_val)
         required = {"driver_id", "period", "base_hourly_rate", "regular_hours"}
         missing = required - set(data.keys())
         if missing:

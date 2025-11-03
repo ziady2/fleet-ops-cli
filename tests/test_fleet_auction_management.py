@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_auction_management import FleetAuctionManagementManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_auction_management import FleetAuctionManagementManager
 
 
 class TestFleetAuctionManagement:

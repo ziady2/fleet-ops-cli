@@ -9,6 +9,7 @@ from .base_manager import BaseManager
 from .exceptions import NotFoundError, ValidationError
 from .fleet_financial_analysis import FinancialAnalysisMixin
 from .utils import current_timestamp
+from .validators import sanitize_text
 
 
 class FleetFinancialReportingManager(FinancialAnalysisMixin, BaseManager):
@@ -40,6 +41,9 @@ class FleetFinancialReportingManager(FinancialAnalysisMixin, BaseManager):
     ]
 
     def _validate_data(self, data: dict) -> None:
+        for _key, _val in data.items():
+            if isinstance(_val, str):
+                data[_key] = sanitize_text(_val)
         required = {
             "report_name",
             "period_start",

@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_windshield_repair import FleetWindshieldRepairManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_windshield_repair import FleetWindshieldRepairManager
 
 
 class TestFleetWindshieldRepair:

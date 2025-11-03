@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_fleet_sharing import FleetFleetSharingManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_fleet_sharing import FleetFleetSharingManager
 
 
 class TestFleetFleetSharing:

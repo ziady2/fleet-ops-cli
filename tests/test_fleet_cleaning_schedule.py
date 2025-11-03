@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_cleaning_schedule import FleetCleaningScheduleManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_cleaning_schedule import FleetCleaningScheduleManager
 
 
 class TestFleetCleaningSchedule:

@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_mobile_workshop import FleetMobileWorkshopManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_mobile_workshop import FleetMobileWorkshopManager
 
 
 class TestFleetMobileWorkshop:

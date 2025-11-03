@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_roi_calculator import FleetRoiCalculatorManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_roi_calculator import FleetRoiCalculatorManager
 
 
 class TestFleetRoiCalculator:

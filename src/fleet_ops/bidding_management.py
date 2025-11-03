@@ -2,6 +2,7 @@
 
 from .base_manager import BaseManager
 from .exceptions import NotFoundError, ValidationError
+from .validators import sanitize_text
 
 
 class BiddingManager(BaseManager):
@@ -11,6 +12,9 @@ class BiddingManager(BaseManager):
 
     def _validate_data(self, data: dict) -> None:
         """Validate required fields and string lengths."""
+        for _key, _val in data.items():
+            if isinstance(_val, str):
+                data[_key] = sanitize_text(_val)
         required = {"bid_amount", "carrier_id", "currency", "load_id"}
         missing = required - set(data.keys())
         if missing:

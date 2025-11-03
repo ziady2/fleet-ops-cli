@@ -3,6 +3,7 @@
 from .base_manager import BaseManager
 from .exceptions import NotFoundError, ValidationError
 from .utils import current_timestamp
+from .validators import sanitize_text
 
 
 class FleetHazmatComplianceManager(BaseManager):
@@ -11,6 +12,9 @@ class FleetHazmatComplianceManager(BaseManager):
     COLLECTION_NAME = "fleet_hazmat_compliance"
 
     def _validate_data(self, data: dict) -> None:
+        for _key, _val in data.items():
+            if isinstance(_val, str):
+                data[_key] = sanitize_text(_val)
         required = {"shipment_id", "un_number", "hazard_class"}
         missing = required - set(data.keys())
         if missing:

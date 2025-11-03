@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.exceptions import NotFoundError, ValidationError
 from fleet_ops.dispatch_management import DispatchManagementManager
+from fleet_ops.exceptions import NotFoundError, ValidationError
 
 
 class TestDispatchManagement:

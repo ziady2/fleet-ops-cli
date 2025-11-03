@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_document_management import FleetDocumentManagementManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_document_management import FleetDocumentManagementManager
 
 
 class TestFleetDocumentManagement:

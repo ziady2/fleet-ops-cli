@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.predictive_maintenance import PredictiveMaintenanceManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.predictive_maintenance import PredictiveMaintenanceManager
 
 
 class TestPredictiveMaintenanceManager:

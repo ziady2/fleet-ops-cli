@@ -1,8 +1,9 @@
 """Fleet insurance claims processing and tracking."""
 
 from .base_manager import BaseManager
-from .utils import current_timestamp
 from .exceptions import NotFoundError, ValidationError
+from .utils import current_timestamp
+from .validators import sanitize_text
 
 
 class FleetInsuranceClaimsManager(BaseManager):
@@ -11,6 +12,9 @@ class FleetInsuranceClaimsManager(BaseManager):
     COLLECTION_NAME = "insurance_claims"
 
     def _validate_data(self, data: dict) -> None:
+        for _key, _val in data.items():
+            if isinstance(_val, str):
+                data[_key] = sanitize_text(_val)
         required = {"claim_number", "vehicle_id", "incident_date", "claim_type"}
         missing = required - set(data.keys())
         if missing:

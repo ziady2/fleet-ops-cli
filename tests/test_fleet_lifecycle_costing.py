@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_lifecycle_costing import FleetLifecycleCostingManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_lifecycle_costing import FleetLifecycleCostingManager
 
 
 class TestFleetLifecycleCosting:

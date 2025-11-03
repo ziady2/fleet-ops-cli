@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_electrification import FleetElectrificationManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_electrification import FleetElectrificationManager
 
 
 class TestFleetElectrificationManager:

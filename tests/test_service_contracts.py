@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.service_contracts import ServiceContractsManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.service_contracts import ServiceContractsManager
 
 
 class TestServiceContractsManager:

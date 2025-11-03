@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_wiper_inspection import FleetWiperInspectionManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_wiper_inspection import FleetWiperInspectionManager
 
 
 class TestFleetWiperInspection:

@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_operating_ratio import FleetOperatingRatioManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_operating_ratio import FleetOperatingRatioManager
 
 
 class TestFleetOperatingRatio:

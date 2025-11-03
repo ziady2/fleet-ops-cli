@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.route_compliance import RouteComplianceManager
 from fleet_ops.exceptions import ValidationError
+from fleet_ops.route_compliance import RouteComplianceManager
 
 
 class TestRouteComplianceManager:

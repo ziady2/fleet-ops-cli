@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_downtime_tracker import FleetDowntimeTrackerManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_downtime_tracker import FleetDowntimeTrackerManager
 
 
 class TestFleetDowntimeTracker:

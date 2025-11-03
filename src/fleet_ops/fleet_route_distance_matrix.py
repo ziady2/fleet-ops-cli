@@ -3,6 +3,7 @@
 from .base_manager import BaseManager
 from .exceptions import NotFoundError, ValidationError
 from .utils import current_timestamp
+from .validators import sanitize_text
 
 
 class FleetRouteDistanceMatrixManager(BaseManager):
@@ -13,6 +14,9 @@ class FleetRouteDistanceMatrixManager(BaseManager):
     EARTH_RADIUS_KM = 6371.0
 
     def _validate_data(self, data: dict) -> None:
+        for _key, _val in data.items():
+            if isinstance(_val, str):
+                data[_key] = sanitize_text(_val)
         required = {"origin_name", "origin_lat", "origin_lng", "dest_name", "dest_lat", "dest_lng"}
         missing = required - set(data.keys())
         if missing:

@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_weight_distribution import FleetWeightDistributionManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_weight_distribution import FleetWeightDistributionManager
 
 
 class TestFleetWeightDistribution:

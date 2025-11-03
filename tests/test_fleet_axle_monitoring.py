@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_axle_monitoring import FleetAxleMonitoringManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_axle_monitoring import FleetAxleMonitoringManager
 
 
 class TestFleetAxleMonitoring:

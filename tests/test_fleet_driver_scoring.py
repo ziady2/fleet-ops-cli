@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_driver_scoring import FleetDriverScoringManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_driver_scoring import FleetDriverScoringManager
 
 
 class TestFleetDriverScoring:

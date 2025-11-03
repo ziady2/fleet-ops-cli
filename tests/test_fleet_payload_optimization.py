@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_payload_optimization import FleetPayloadOptimizationManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_payload_optimization import FleetPayloadOptimizationManager
 
 
 class TestFleetPayloadOptimization:

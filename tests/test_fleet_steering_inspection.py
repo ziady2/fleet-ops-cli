@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_steering_inspection import FleetSteeringInspectionManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_steering_inspection import FleetSteeringInspectionManager
 
 
 class TestFleetSteeringInspection:

@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_odometer_verification import FleetOdometerVerificationManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_odometer_verification import FleetOdometerVerificationManager
 
 
 class TestFleetOdometerVerification:

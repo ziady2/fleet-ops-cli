@@ -3,6 +3,7 @@
 from .base_manager import BaseManager
 from .exceptions import NotFoundError, ValidationError
 from .utils import current_timestamp
+from .validators import sanitize_text
 
 
 class FleetPenaltyTrackerManager(BaseManager):
@@ -11,6 +12,9 @@ class FleetPenaltyTrackerManager(BaseManager):
     COLLECTION_NAME = "fleet_penalty_tracker"
 
     def _validate_data(self, data: dict) -> None:
+        for _key, _val in data.items():
+            if isinstance(_val, str):
+                data[_key] = sanitize_text(_val)
         required = {"amount", "issued_date", "penalty_type", "vehicle_id"}
         missing = required - set(data.keys())
         if missing:

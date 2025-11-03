@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_route_profitability import FleetRouteProfitabilityManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_route_profitability import FleetRouteProfitabilityManager
 
 
 class TestFleetRouteProfitability:

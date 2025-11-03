@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_weight_compliance import FleetWeightComplianceManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_weight_compliance import FleetWeightComplianceManager
 
 
 class TestFleetWeightCompliance:

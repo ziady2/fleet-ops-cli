@@ -3,6 +3,7 @@
 from .base_manager import BaseManager
 from .exceptions import NotFoundError, ValidationError
 from .utils import current_timestamp
+from .validators import sanitize_text
 
 
 class FleetIncidentResponseManager(BaseManager):
@@ -11,6 +12,9 @@ class FleetIncidentResponseManager(BaseManager):
     COLLECTION_NAME = "fleet_incident_response"
 
     def _validate_data(self, data: dict) -> None:
+        for _key, _val in data.items():
+            if isinstance(_val, str):
+                data[_key] = sanitize_text(_val)
         required = {"incident_type", "location", "reported_by", "severity"}
         missing = required - set(data.keys())
         if missing:

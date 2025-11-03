@@ -4,10 +4,9 @@ import math
 
 import pytest
 
-from fleet_ops.reliability_math import weibull_mean_life, weibull_reliability
-
 from fleet_ops.exceptions import NotFoundError, ValidationError
 from fleet_ops.fleet_predictive_maintenance import FleetPredictiveMaintenanceManager
+from fleet_ops.reliability_math import weibull_mean_life, weibull_reliability
 
 
 class TestFleetPredictiveMaintenance:

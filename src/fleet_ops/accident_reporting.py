@@ -2,6 +2,7 @@
 
 from .base_manager import BaseManager
 from .exceptions import NotFoundError, ValidationError
+from .validators import sanitize_text
 
 
 class AccidentReportingManager(BaseManager):
@@ -11,6 +12,9 @@ class AccidentReportingManager(BaseManager):
 
     def _validate_data(self, data: dict) -> None:
         """Validate input data before creation."""
+        for _key, _val in data.items():
+            if isinstance(_val, str):
+                data[_key] = sanitize_text(_val)
         required = {"date", "location", "report_number", "vehicle_id"}
         missing = required - set(data.keys())
         if missing:

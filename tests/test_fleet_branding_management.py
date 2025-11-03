@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_branding_management import FleetBrandingManagementManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_branding_management import FleetBrandingManagementManager
 
 
 class TestFleetBrandingManagement:

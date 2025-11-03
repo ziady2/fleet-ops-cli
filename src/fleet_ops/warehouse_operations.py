@@ -2,6 +2,7 @@
 
 from .base_manager import BaseManager
 from .exceptions import NotFoundError, ValidationError
+from .validators import sanitize_text
 
 
 class WarehouseOperationsManager(BaseManager):
@@ -11,6 +12,9 @@ class WarehouseOperationsManager(BaseManager):
 
     def _validate_data(self, data: dict) -> None:
         """Validate input data before creation."""
+        for _key, _val in data.items():
+            if isinstance(_val, str):
+                data[_key] = sanitize_text(_val)
         required = {"item_code", "item_name", "quantity", "warehouse_id"}
         missing = required - set(data.keys())
         if missing:

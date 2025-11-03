@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_fuel_price_tracker import FleetFuelPriceTrackerManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_fuel_price_tracker import FleetFuelPriceTrackerManager
 
 
 class TestFleetFuelPriceTracker:

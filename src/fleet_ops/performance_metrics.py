@@ -2,6 +2,7 @@
 
 from .base_manager import BaseManager
 from .exceptions import NotFoundError, ValidationError
+from .validators import sanitize_text
 
 
 class PerformanceMetricsManager(BaseManager):
@@ -11,6 +12,9 @@ class PerformanceMetricsManager(BaseManager):
 
     def _validate_data(self, data: dict) -> None:
         """Validate input data before creation."""
+        for _key, _val in data.items():
+            if isinstance(_val, str):
+                data[_key] = sanitize_text(_val)
         required = {"entity_id", "entity_type", "metric_name", "metric_value"}
         missing = required - set(data.keys())
         if missing:

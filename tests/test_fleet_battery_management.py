@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_battery_management import FleetBatteryManagementManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_battery_management import FleetBatteryManagementManager
 
 
 class TestFleetBatteryManagement:

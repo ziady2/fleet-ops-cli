@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_geofencing import FleetGeofencingManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_geofencing import FleetGeofencingManager
 
 
 class TestFleetGeofencing:

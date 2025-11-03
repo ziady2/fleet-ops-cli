@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_insurance_calculator import FleetInsuranceCalculatorManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_insurance_calculator import FleetInsuranceCalculatorManager
 
 
 class TestFleetInsuranceCalculator:

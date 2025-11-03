@@ -5,6 +5,7 @@ import math
 from .base_manager import BaseManager
 from .exceptions import NotFoundError, ValidationError
 from .utils import current_timestamp, generate_id
+from .validators import sanitize_text
 
 
 class TripPlanningManager(BaseManager):
@@ -13,6 +14,9 @@ class TripPlanningManager(BaseManager):
     COLLECTION_NAME = "trip_plans"
 
     def _validate_data(self, data: dict) -> None:
+        for _key, _val in data.items():
+            if isinstance(_val, str):
+                data[_key] = sanitize_text(_val)
         required = {"destination", "departure_date", "origin"}
         missing = required - set(data.keys())
         if missing:

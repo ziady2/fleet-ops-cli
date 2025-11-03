@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_overnight_parking import FleetOvernightParkingManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_overnight_parking import FleetOvernightParkingManager
 
 
 class TestFleetOvernightParking:

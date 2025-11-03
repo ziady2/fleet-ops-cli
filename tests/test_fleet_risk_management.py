@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_risk_management import FleetRiskManagementManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_risk_management import FleetRiskManagementManager
 
 
 class TestFleetRiskManagementManager:

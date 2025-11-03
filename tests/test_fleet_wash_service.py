@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.fleet_wash_service import FleetWashServiceManager
 from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.fleet_wash_service import FleetWashServiceManager
 
 
 class TestFleetWashService:
