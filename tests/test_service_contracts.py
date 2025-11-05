@@ -117,4 +117,4 @@ class TestServiceContractsManager:
     def test_renew_contract_not_found(self, tmp_storage, default_config):
         mgr = ServiceContractsManager(tmp_storage, default_config)
         with pytest.raises(NotFoundError):
-            mgr.renew_contract("fake-id", "2030-01-01", 5000.0)
+            mgr.renew_contract("fake-id", "2025-12-31", 5000.0)

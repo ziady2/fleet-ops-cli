@@ -56,4 +56,4 @@ class TestFleetQualityAssuranceManager:
     def test_certify_vehicle_not_found(self, tmp_storage, default_config):
         mgr = FleetQualityAssuranceManager(tmp_storage, default_config)
         with pytest.raises(NotFoundError):
-            mgr.certify_vehicle("fake-id", "2030-01-01")
+            mgr.certify_vehicle("fake-id", "2025-12-31")

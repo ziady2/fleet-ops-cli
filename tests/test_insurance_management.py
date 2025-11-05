@@ -72,13 +72,13 @@ class TestInsuranceManagement:
                 "coverage_type": "comprehensive",
             }
         )
-        result = mgr.renew_policy(p["id"], "2026-12-31")
-        assert result["end_date"] == "2026-12-31"
+        result = mgr.renew_policy(p["id"], "2025-12-31")
+        assert result["end_date"] == "2025-12-31"
 
     def test_renew_policy_not_found(self, tmp_storage, default_config):
         mgr = InsuranceManagementManager(tmp_storage, default_config)
         with pytest.raises(NotFoundError):
-            mgr.renew_policy("fake-id", "2026-12-31")
+            mgr.renew_policy("fake-id", "2025-12-31")
 
     def test_pagination_negative_offset(self, tmp_storage, default_config):
         mgr = InsuranceManagementManager(tmp_storage, default_config)

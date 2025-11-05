@@ -117,4 +117,4 @@ class TestDriverLicensingManager:
     def test_renew_license_not_found(self, tmp_storage, default_config):
         mgr = DriverLicensingManager(tmp_storage, default_config)
         with pytest.raises(NotFoundError):
-            mgr.renew_license("fake-id", "2030-01-01")
+            mgr.renew_license("fake-id", "2025-12-31")

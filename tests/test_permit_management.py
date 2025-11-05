@@ -72,13 +72,13 @@ class TestPermitManagement:
                 "issue_date": "2025-01-01",
             }
         )
-        result = mgr.renew_permit(p["id"], "2026-12-31")
-        assert result["expiry_date"] == "2026-12-31"
+        result = mgr.renew_permit(p["id"], "2025-12-31")
+        assert result["expiry_date"] == "2025-12-31"
 
     def test_renew_permit_not_found(self, tmp_storage, default_config):
         mgr = PermitManagementManager(tmp_storage, default_config)
         with pytest.raises(NotFoundError):
-            mgr.renew_permit("fake-id", "2026-12-31")
+            mgr.renew_permit("fake-id", "2025-12-31")
 
     def test_pagination_negative_offset(self, tmp_storage, default_config):
         mgr = PermitManagementManager(tmp_storage, default_config)
