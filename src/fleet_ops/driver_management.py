@@ -1,6 +1,7 @@
 """Manager for drivers operations."""
 
 from .base_manager import BaseManager
+from .constants import DRIVER_STATUSES
 from .exceptions import NotFoundError, ValidationError
 
 
@@ -72,6 +73,13 @@ class DriverManagementManager(BaseManager):
         """Get all active drivers."""
         items = self.list_unbound()
         return [d for d in items if d.get("driver_status") == "active"]
+
+    def get_by_status(self, driver_status: str) -> list:
+        """Get drivers filtered by status."""
+        if driver_status not in DRIVER_STATUSES:
+            raise ValidationError(f"Invalid driver_status: {driver_status}")
+        items = self.list_unbound()
+        return [d for d in items if d.get("driver_status") == driver_status]
 
     def update_contact(self, driver_id: str, phone: str) -> dict:
         """Update driver contact information."""

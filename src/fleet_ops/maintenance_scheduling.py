@@ -1,6 +1,7 @@
 """Manager for maintenance schedules operations."""
 
 from .base_manager import BaseManager
+from .constants import MAINTENANCE_PRIORITIES
 from .exceptions import NotFoundError, ValidationError
 
 
@@ -70,6 +71,13 @@ class MaintenanceSchedulingManager(BaseManager):
         """Get records by vehicle_id."""
         items = self.list_unbound()
         return [i for i in items if i.get("vehicle_id") == vehicle_id]
+
+    def get_by_priority(self, priority: str, strict: bool = False) -> list:
+        """Get maintenance schedules filtered by priority."""
+        if strict and priority not in MAINTENANCE_PRIORITIES:
+            raise ValidationError(f"Unknown priority: {priority}. Valid: {MAINTENANCE_PRIORITIES}")
+        items = self.list_unbound()
+        return [s for s in items if s.get("priority") == priority]
 
     def get_overdue(self) -> list:
         """Get overdue maintenance schedules."""

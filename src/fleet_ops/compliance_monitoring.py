@@ -1,6 +1,7 @@
 """Manager for compliance records operations."""
 
 from .base_manager import BaseManager
+from .constants import COMPLIANCE_STATUSES
 from .exceptions import NotFoundError, ValidationError
 
 
@@ -51,7 +52,9 @@ class ComplianceMonitoringManager(BaseManager):
         }
 
     def update_status(self, record_id: str, new_status: str) -> dict:
-        """Update the status of a record."""
+        """Update the compliance status of a record."""
+        if new_status not in COMPLIANCE_STATUSES:
+            raise ValidationError(f"Invalid compliance status: {new_status}. Valid: {COMPLIANCE_STATUSES}")
         from .utils import current_timestamp
 
         with self._guarded_write("update_status", record_id) as items:

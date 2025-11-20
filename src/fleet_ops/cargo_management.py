@@ -1,6 +1,7 @@
 """Manager for cargo items operations."""
 
 from .base_manager import BaseManager
+from .constants import CARGO_CLASSIFICATIONS
 from .exceptions import NotFoundError, ValidationError
 
 
@@ -58,6 +59,8 @@ class CargoManagementManager(BaseManager):
 
     def classify_cargo(self, cargo_item_id: str, classification: str) -> dict:
         """Classify or reclassify a cargo item."""
+        if classification not in CARGO_CLASSIFICATIONS:
+            raise ValidationError(f"Invalid classification: {classification}. Valid: {CARGO_CLASSIFICATIONS}")
         from .utils import current_timestamp
 
         with self._guarded_write("classify_cargo", cargo_item_id) as items:

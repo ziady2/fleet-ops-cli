@@ -1,7 +1,7 @@
 """Manager for telematics data operations."""
 
 from .base_manager import BaseManager
-from .exceptions import ValidationError
+from .exceptions import NotFoundError, ValidationError
 
 
 class TelematicsManager(BaseManager):
@@ -58,3 +58,33 @@ class TelematicsManager(BaseManager):
         """Get diagnostic records for a vehicle."""
         items = self.list_unbound()
         return [t for t in items if t.get("vehicle_id") == vehicle_id and t.get("diagnostic_codes")]
+
+    def update_firmware(self, record_id: str, firmware_version: str) -> dict:
+        """Update the firmware version for a telematics device record."""
+        from .utils import current_timestamp
+
+        if len(firmware_version) > 50:
+            raise ValidationError("firmware_version too long (max 50)")
+        with self._guarded_write("update_firmware", record_id) as items:
+            record = next((r for r in items if r["id"] == record_id), None)
+            if not record:
+                raise NotFoundError(f"Telematics record {record_id} not found")
+            record["firmware_version"] = firmware_version
+            record["updated_at"] = current_timestamp()
+        self._audit("update_firmware", record_id, {"firmware_version": firmware_version})
+        return record
+
+    def record_diagnostic(self, record_id: str, diagnostic_codes: str) -> dict:
+        """Record diagnostic codes for a telematics entry."""
+        from .utils import current_timestamp
+
+        if len(diagnostic_codes) > 500:
+            raise ValidationError("diagnostic_codes too long (max 500)")
+        with self._guarded_write("record_diagnostic", record_id) as items:
+            record = next((r for r in items if r["id"] == record_id), None)
+            if not record:
+                raise NotFoundError(f"Telematics record {record_id} not found")
+            record["diagnostic_codes"] = diagnostic_codes
+            record["updated_at"] = current_timestamp()
+        self._audit("record_diagnostic", record_id, {"diagnostic_codes": diagnostic_codes})
+        return record

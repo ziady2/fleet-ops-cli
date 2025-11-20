@@ -1,6 +1,7 @@
 """Manager for fuel records operations."""
 
 from .base_manager import BaseManager
+from .constants import SUPPORTED_FUEL_TYPES
 from .exceptions import NotFoundError, ValidationError
 
 
@@ -47,6 +48,13 @@ class FuelManagementManager(BaseManager):
         """Get records by vehicle_id."""
         items = self.list_unbound()
         return [i for i in items if i.get("vehicle_id") == vehicle_id]
+
+    def get_by_fuel_type(self, fuel_type: str, strict: bool = False) -> list:
+        """Get fuel records by fuel type."""
+        if strict and fuel_type not in SUPPORTED_FUEL_TYPES:
+            raise ValidationError(f"Unknown fuel_type: {fuel_type}. Valid: {SUPPORTED_FUEL_TYPES}")
+        items = self.list_unbound()
+        return [r for r in items if r.get("fuel_type") == fuel_type]
 
     def get_total_cost(self, vehicle_id: str) -> float:
         """Get total fuel cost for a vehicle."""

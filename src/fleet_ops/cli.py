@@ -81,7 +81,9 @@ def main(argv: list[str] | None = None) -> int:
             print(item)
         return 0
     if args.command == "export":
-        from .exporters import export_to_csv, export_to_json
+        from .exporters import export_to_csv, export_to_json, validate_export_format
+
+        validate_export_format(args.format)
 
         items = storage.load(args.collection)
         if not items:

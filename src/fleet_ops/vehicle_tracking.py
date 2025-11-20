@@ -1,6 +1,7 @@
 """Manager for vehicles operations."""
 
 from .base_manager import BaseManager
+from .constants import VEHICLE_TYPES
 from .exceptions import (
     AuthorizationError,
     DuplicateError,
@@ -70,8 +71,10 @@ class VehicleTrackingManager(BaseManager):
         items = self.list_unbound()
         return next((v for v in items if v.get("plate_number") == plate), None)
 
-    def get_vehicles_by_type(self, vehicle_type: str) -> list:
+    def get_vehicles_by_type(self, vehicle_type: str, strict: bool = False) -> list:
         """Get vehicles filtered by type."""
+        if strict and vehicle_type not in VEHICLE_TYPES:
+            raise ValidationError(f"Unknown vehicle_type: {vehicle_type}. Valid: {VEHICLE_TYPES}")
         items = self.list_unbound()
         return [v for v in items if v.get("vehicle_type") == vehicle_type]
 

@@ -1,6 +1,7 @@
 """Manager for permits operations."""
 
 from .base_manager import BaseManager
+from .constants import PERMIT_TYPES
 from .exceptions import NotFoundError, ValidationError
 
 
@@ -66,6 +67,13 @@ class PermitManagementManager(BaseManager):
         """Get records by vehicle_id."""
         items = self.list_unbound()
         return [i for i in items if i.get("vehicle_id") == vehicle_id]
+
+    def get_by_permit_type(self, permit_type: str, strict: bool = False) -> list:
+        """Get permits filtered by type."""
+        if strict and permit_type not in PERMIT_TYPES:
+            raise ValidationError(f"Unknown permit_type: {permit_type}. Valid: {PERMIT_TYPES}")
+        items = self.list_unbound()
+        return [p for p in items if p.get("permit_type") == permit_type]
 
     def get_expiring_soon(self, days: int = 30) -> list:
         """Get records expiring within the given number of days."""

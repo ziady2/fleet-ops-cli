@@ -1,7 +1,7 @@
 """Manager for performance records operations."""
 
 from .base_manager import BaseManager
-from .exceptions import ValidationError
+from .exceptions import NotFoundError, ValidationError
 
 
 class PerformanceMetricsManager(BaseManager):
@@ -65,3 +65,31 @@ class PerformanceMetricsManager(BaseManager):
             reverse=True,
         )
         return sorted_items[:limit]
+
+    def update_rating(self, record_id: str, rating: str) -> dict:
+        """Update the rating for a performance record."""
+        from .utils import current_timestamp
+
+        if len(rating) > 20:
+            raise ValidationError("rating too long (max 20)")
+        with self._guarded_write("update_rating", record_id) as items:
+            record = next((r for r in items if r["id"] == record_id), None)
+            if not record:
+                raise NotFoundError(f"Performance record {record_id} not found")
+            record["rating"] = rating
+            record["updated_at"] = current_timestamp()
+        self._audit("update_rating", record_id, {"rating": rating})
+        return record
+
+    def record_benchmark(self, record_id: str, benchmark: float) -> dict:
+        """Set a benchmark value for comparison."""
+        from .utils import current_timestamp
+
+        with self._guarded_write("record_benchmark", record_id) as items:
+            record = next((r for r in items if r["id"] == record_id), None)
+            if not record:
+                raise NotFoundError(f"Performance record {record_id} not found")
+            record["benchmark"] = benchmark
+            record["updated_at"] = current_timestamp()
+        self._audit("record_benchmark", record_id, {"benchmark": benchmark})
+        return record

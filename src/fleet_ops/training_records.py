@@ -1,6 +1,7 @@
 """Manager for training records operations."""
 
 from .base_manager import BaseManager
+from .constants import TRAINING_TYPES
 from .exceptions import NotFoundError, ValidationError
 
 
@@ -50,6 +51,13 @@ class TrainingRecordsManager(BaseManager):
         """Get records by driver_id."""
         items = self.list_unbound()
         return [i for i in items if i.get("driver_id") == driver_id]
+
+    def get_by_training_type(self, training_type: str, strict: bool = False) -> list:
+        """Get records filtered by training type."""
+        if strict and training_type not in TRAINING_TYPES:
+            raise ValidationError(f"Unknown training_type: {training_type}. Valid: {TRAINING_TYPES}")
+        items = self.list_unbound()
+        return [r for r in items if r.get("training_type") == training_type]
 
     def get_expiring_certifications(self, days: int = 30) -> list:
         """Get training certifications expiring soon."""

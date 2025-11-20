@@ -5,6 +5,7 @@ import time
 from contextlib import contextmanager
 from typing import Any, Generator
 
+from .constants import MIN_OFFSET
 from .exceptions import AuthenticationError, RateLimitError
 
 
@@ -121,7 +122,7 @@ class BaseManager:
 
     def list_items(self, offset: int = 0, limit: int = 50) -> list:
         items = self.list_unbound()
-        offset = max(0, offset)
+        offset = max(MIN_OFFSET, offset)
         return items[offset : offset + limit]
 
     def _validate_data(self, data: dict) -> None:

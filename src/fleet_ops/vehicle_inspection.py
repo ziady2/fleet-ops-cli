@@ -1,6 +1,7 @@
 """Manager for inspections operations."""
 
 from .base_manager import BaseManager
+from .constants import INSPECTION_RESULTS
 from .exceptions import NotFoundError, ValidationError
 
 
@@ -52,6 +53,8 @@ class VehicleInspectionManager(BaseManager):
 
     def record_result(self, inspection_id: str, result: str) -> dict:
         """Record the result of an inspection."""
+        if result not in INSPECTION_RESULTS:
+            raise ValidationError(f"Invalid result: {result}. Valid: {INSPECTION_RESULTS}")
         from .utils import current_timestamp
 
         with self._guarded_write("record_result", inspection_id) as items:

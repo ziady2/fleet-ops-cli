@@ -1,3 +1,6 @@
 """Fleet Operations & Logistics Management CLI."""
 
-__version__ = "3.1.0"
+from .constants import APP_NAME, APP_VERSION
+
+__version__ = APP_VERSION
+__app_name__ = APP_NAME

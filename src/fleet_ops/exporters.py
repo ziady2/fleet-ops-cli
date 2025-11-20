@@ -5,7 +5,14 @@ import io
 import json
 import os
 
+from .constants import SUPPORTED_EXPORT_FORMATS
 from .exceptions import ExportError
+
+
+def validate_export_format(fmt: str) -> None:
+    """Validate that the export format is supported."""
+    if fmt not in SUPPORTED_EXPORT_FORMATS:
+        raise ExportError(f"Unsupported export format: {fmt}. Supported: {SUPPORTED_EXPORT_FORMATS}")
 
 
 def export_to_csv(items: list[dict], fields: list[str] | None = None) -> str:

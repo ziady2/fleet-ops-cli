@@ -1,6 +1,7 @@
 """Manager for deliveries operations."""
 
 from .base_manager import BaseManager
+from .constants import DELIVERY_STATUSES
 from .exceptions import NotFoundError, ValidationError
 
 
@@ -51,6 +52,8 @@ class DeliveryTrackingManager(BaseManager):
 
     def update_delivery_status(self, delivery_id: str, new_status: str) -> dict:
         """Update the delivery status."""
+        if new_status not in DELIVERY_STATUSES:
+            raise ValidationError(f"Invalid delivery status: {new_status}")
         from .utils import current_timestamp
 
         with self._guarded_write("update_delivery_status", delivery_id) as items:
