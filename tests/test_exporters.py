@@ -47,7 +47,7 @@ class TestExportToJson:
 class TestWriteExportFile:
     def test_write_file(self, tmp_path):
         out = str(tmp_path / "out.json")
-        result = write_export_file("hello", out)
+        result = write_export_file("hello", out, base_dir=str(tmp_path))
         assert os.path.exists(result)
         with open(result, "r") as f:
             assert f.read() == "hello"
@@ -55,8 +55,18 @@ class TestWriteExportFile:
     def test_path_traversal_blocked(self, tmp_path):
         malicious = str(tmp_path / ".." / ".." / "etc" / "passwd")
         with pytest.raises(ExportError, match="Path traversal"):
-            write_export_file("evil", malicious)
+            write_export_file("evil", malicious, base_dir=str(tmp_path))
 
-    def test_invalid_path_raises(self):
-        with pytest.raises(ExportError, match="Failed"):
-            write_export_file("data", "/nonexistent/path/file.txt")
+    def test_absolute_path_blocked(self):
+        with pytest.raises(ExportError, match="Absolute paths"):
+            write_export_file("data", "/etc/passwd")
+
+    def test_realpath_traversal_blocked(self, tmp_path):
+        base = str(tmp_path / "exports")
+        os.makedirs(base, exist_ok=True)
+        escaped = os.path.join(base, "safe.txt")
+        result = write_export_file("ok", escaped, base_dir=base)
+        assert os.path.exists(result)
+        outside = str(tmp_path / "secret.txt")
+        with pytest.raises(ExportError, match="Path traversal"):
+            write_export_file("evil", outside, base_dir=base)

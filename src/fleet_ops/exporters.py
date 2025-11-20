@@ -30,14 +30,20 @@ def export_to_json(items: list[dict], pretty: bool = True) -> str:
     return json.dumps(items, indent=indent, default=str)
 
 
-def write_export_file(content: str, file_path: str) -> str:
+def write_export_file(content: str, file_path: str, base_dir: str | None = None) -> str:
     """Write exported content to a file with path traversal protection."""
     if ".." in file_path:
         raise ExportError("Path traversal detected in export path")
-    normalized = os.path.normpath(file_path)
+    resolved = os.path.realpath(file_path)
+    if base_dir is not None:
+        resolved_base = os.path.realpath(base_dir)
+        if not resolved.startswith(resolved_base + os.sep) and resolved != resolved_base:
+            raise ExportError("Path traversal detected in export path")
+    elif os.path.isabs(file_path):
+        raise ExportError("Absolute paths not allowed without base_dir")
     try:
-        with open(normalized, "w", encoding="utf-8") as f:
+        with open(resolved, "w", encoding="utf-8") as f:
             f.write(content)
-        return normalized
+        return resolved
     except OSError as exc:
         raise ExportError(f"Failed to write export file: {exc}") from exc

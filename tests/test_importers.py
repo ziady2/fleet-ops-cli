@@ -35,14 +35,30 @@ class TestReadImportFile:
     def test_read_file(self, tmp_path):
         f = tmp_path / "data.csv"
         f.write_text("name,age\nAlice,30")
-        result = read_import_file(str(f))
+        result = read_import_file(str(f), base_dir=str(tmp_path))
         assert "Alice" in result
 
     def test_path_traversal_blocked(self, tmp_path):
         malicious = str(tmp_path / ".." / ".." / "etc" / "passwd")
         with pytest.raises(ImportError_, match="Path traversal"):
-            read_import_file(malicious)
+            read_import_file(malicious, base_dir=str(tmp_path))
 
-    def test_missing_file(self):
+    def test_absolute_path_blocked(self):
+        with pytest.raises(ImportError_, match="Absolute paths"):
+            read_import_file("/etc/passwd")
+
+    def test_realpath_traversal_blocked(self, tmp_path):
+        base = tmp_path / "imports"
+        base.mkdir()
+        safe = base / "data.csv"
+        safe.write_text("name\nAlice")
+        result = read_import_file(str(safe), base_dir=str(base))
+        assert "Alice" in result
+        outside = tmp_path / "secret.txt"
+        outside.write_text("secret")
+        with pytest.raises(ImportError_, match="Path traversal"):
+            read_import_file(str(outside), base_dir=str(base))
+
+    def test_missing_file(self, tmp_path):
         with pytest.raises(ImportError_):
-            read_import_file("/nonexistent/file.csv")
+            read_import_file("nonexistent.csv", base_dir=str(tmp_path))

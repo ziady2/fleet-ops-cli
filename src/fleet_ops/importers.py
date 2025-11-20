@@ -37,13 +37,19 @@ def import_from_json(content: str) -> list[dict]:
         raise ImportError_(f"Invalid JSON format: {exc}") from exc
 
 
-def read_import_file(file_path: str) -> str:
+def read_import_file(file_path: str, base_dir: str | None = None) -> str:
     """Read content from a file for import with path traversal protection."""
     if ".." in file_path:
         raise ImportError_("Path traversal detected in import path")
-    normalized = os.path.normpath(file_path)
+    resolved = os.path.realpath(file_path)
+    if base_dir is not None:
+        resolved_base = os.path.realpath(base_dir)
+        if not resolved.startswith(resolved_base + os.sep) and resolved != resolved_base:
+            raise ImportError_("Path traversal detected in import path")
+    elif os.path.isabs(file_path):
+        raise ImportError_("Absolute paths not allowed without base_dir")
     try:
-        with open(normalized, "r", encoding="utf-8") as f:
+        with open(resolved, "r", encoding="utf-8") as f:
             return f.read()
     except FileNotFoundError as exc:
         raise ImportError_(f"File not found: {file_path}") from exc
