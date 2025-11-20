@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Improved error tracking with better traceback redaction
 - Enhanced rate limiting with configurable windows
 
-## [2.1.0] - 2025-07-20
+## [2.1.0] - 2025-07-18
 
 ### Added
 - Fuel cards management with activation/deactivation
@@ -29,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Pagination negative offset handling
 - String length validation on all text inputs
 
-## [2.0.0] - 2025-04-10
+## [2.0.0] - 2025-04-09
 
 ### Added
 - Cargo management with hazardous classification
@@ -46,7 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - All managers now require config dict with secret_key and api_key
 - Removed direct storage access from domain methods
 
-## [1.1.0] - 2024-09-05
+## [1.1.0] - 2024-09-04
 
 ### Added
 - Delivery tracking with signature confirmation
@@ -58,7 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Improved storage error handling
 - Enhanced JSON formatting for logs
 
-## [1.0.0] - 2024-05-18
+## [1.0.0] - 2024-05-16
 
 ### Added
 - Load management module
@@ -71,7 +71,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added protected field enforcement in update()
 - Added unknown field rejection in update()
 
-## [0.2.0] - 2024-01-22
+## [0.2.0] - 2024-01-21
 
 ### Added
 - GPS tracking with geofence support
