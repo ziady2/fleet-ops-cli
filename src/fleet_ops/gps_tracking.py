@@ -22,7 +22,7 @@ class GpsTrackingManager(BaseManager):
         if len(data.get("geofence_id", "")) > 100:
             raise ValidationError("geofence_id too long (max 100)")
 
-    def _allowed_fields(self) -> set:
+    def _allowed_fields(self) -> set[str]:
         """Return fields allowed in update()."""
         return {
             "accuracy",
@@ -39,7 +39,7 @@ class GpsTrackingManager(BaseManager):
             "vehicle_id",
         }
 
-    def get_by_vehicle(self, vehicle_id: str) -> list:
+    def get_by_vehicle(self, vehicle_id: str) -> list[dict]:
         """Get records by vehicle_id."""
         items = self.list_unbound()
         return [i for i in items if i.get("vehicle_id") == vehicle_id]
@@ -52,7 +52,7 @@ class GpsTrackingManager(BaseManager):
             return None
         return max(vehicle_records, key=lambda r: r.get("timestamp", ""))
 
-    def get_in_geofence(self, geofence_id: str) -> list:
+    def get_in_geofence(self, geofence_id: str) -> list[dict]:
         """Get GPS records within a geofence."""
         items = self.list_unbound()
         return [r for r in items if r.get("geofence_id") == geofence_id]

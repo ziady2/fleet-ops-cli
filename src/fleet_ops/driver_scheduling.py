@@ -22,7 +22,7 @@ class DriverSchedulingManager(BaseManager):
         if len(data.get("notes", "")) > 500:
             raise ValidationError("notes too long (max 500)")
 
-    def _allowed_fields(self) -> set:
+    def _allowed_fields(self) -> set[str]:
         """Return fields allowed in update()."""
         return {
             "approved_by",
@@ -39,7 +39,7 @@ class DriverSchedulingManager(BaseManager):
             "vehicle_id",
         }
 
-    def get_by_driver(self, driver_id: str) -> list:
+    def get_by_driver(self, driver_id: str) -> list[dict]:
         """Get records by driver_id."""
         items = self.list_unbound()
         return [i for i in items if i.get("driver_id") == driver_id]
@@ -62,7 +62,7 @@ class DriverSchedulingManager(BaseManager):
         )
         return schedule
 
-    def get_conflicts(self, driver_id: str) -> list:
+    def get_conflicts(self, driver_id: str) -> list[dict]:
         """Get scheduling conflicts for a driver."""
         items = self.list_unbound()
         driver_schedules = [s for s in items if s.get("driver_id") == driver_id]

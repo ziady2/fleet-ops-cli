@@ -34,7 +34,7 @@ class VehicleTrackingManager(BaseManager):
         if len(data.get("notes", "")) > 500:
             raise ValidationError("notes too long (max 500)")
 
-    def _allowed_fields(self) -> set:
+    def _allowed_fields(self) -> set[str]:
         """Return fields allowed in update()."""
         return {
             "assigned_driver",
@@ -71,7 +71,7 @@ class VehicleTrackingManager(BaseManager):
         items = self.list_unbound()
         return next((v for v in items if v.get("plate_number") == plate), None)
 
-    def get_vehicles_by_type(self, vehicle_type: str, strict: bool = False) -> list:
+    def get_vehicles_by_type(self, vehicle_type: str, strict: bool = False) -> list[dict]:
         """Get vehicles filtered by type."""
         if strict and vehicle_type not in VEHICLE_TYPES:
             raise ValidationError(f"Unknown vehicle_type: {vehicle_type}. Valid: {VEHICLE_TYPES}")

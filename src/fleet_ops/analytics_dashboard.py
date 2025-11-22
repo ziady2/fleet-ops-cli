@@ -26,7 +26,7 @@ class AnalyticsDashboardManager(BaseManager):
         if len(data.get("notes", "")) > 500:
             raise ValidationError("notes too long (max 500)")
 
-    def _allowed_fields(self) -> set:
+    def _allowed_fields(self) -> set[str]:
         """Return fields allowed in update()."""
         return {
             "data_sources",
@@ -59,12 +59,12 @@ class AnalyticsDashboardManager(BaseManager):
         )
         return report
 
-    def get_by_type(self, report_type: str) -> list:
+    def get_by_type(self, report_type: str) -> list[dict]:
         """Get records by report_type."""
         items = self.list_unbound()
         return [i for i in items if i.get("report_type") == report_type]
 
-    def get_recent_reports(self, limit: int = 10) -> list:
+    def get_recent_reports(self, limit: int = 10) -> list[dict]:
         """Get the most recent reports."""
         items = self.list_unbound()
         sorted_items = sorted(items, key=lambda r: r.get("created_at", ""), reverse=True)

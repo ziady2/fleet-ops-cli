@@ -34,7 +34,7 @@ class ComplianceMonitoringManager(BaseManager):
         if len(data.get("notes", "")) > 500:
             raise ValidationError("notes too long (max 500)")
 
-    def _allowed_fields(self) -> set:
+    def _allowed_fields(self) -> set[str]:
         """Return fields allowed in update()."""
         return {
             "compliance_status",
@@ -66,12 +66,12 @@ class ComplianceMonitoringManager(BaseManager):
         self._audit("update_status", record_id, {"new_status": new_status})
         return record
 
-    def get_by_entity(self, entity_id: str) -> list:
+    def get_by_entity(self, entity_id: str) -> list[dict]:
         """Get records by entity_id."""
         items = self.list_unbound()
         return [i for i in items if i.get("entity_id") == entity_id]
 
-    def get_expiring_soon(self, days: int = 30) -> list:
+    def get_expiring_soon(self, days: int = 30) -> list[dict]:
         """Get records expiring within the given number of days."""
         from datetime import datetime, timedelta, timezone
 

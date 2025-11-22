@@ -32,7 +32,7 @@ class DeliveryTrackingManager(BaseManager):
         if len(data.get("notes", "")) > 500:
             raise ValidationError("notes too long (max 500)")
 
-    def _allowed_fields(self) -> set:
+    def _allowed_fields(self) -> set[str]:
         """Return fields allowed in update()."""
         return {
             "actual_delivery",
@@ -69,12 +69,12 @@ class DeliveryTrackingManager(BaseManager):
         )
         return delivery
 
-    def get_by_tracking(self, tracking_number: str) -> list:
+    def get_by_tracking(self, tracking_number: str) -> list[dict]:
         """Get records by tracking_number."""
         items = self.list_unbound()
         return [i for i in items if i.get("tracking_number") == tracking_number]
 
-    def get_by_driver(self, driver_id: str) -> list:
+    def get_by_driver(self, driver_id: str) -> list[dict]:
         """Get records by driver_id."""
         items = self.list_unbound()
         return [i for i in items if i.get("driver_id") == driver_id]

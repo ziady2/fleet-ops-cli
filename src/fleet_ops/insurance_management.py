@@ -28,7 +28,7 @@ class InsuranceManagementManager(BaseManager):
         if len(data.get("notes", "")) > 500:
             raise ValidationError("notes too long (max 500)")
 
-    def _allowed_fields(self) -> set:
+    def _allowed_fields(self) -> set[str]:
         """Return fields allowed in update()."""
         return {
             "agent_name",
@@ -63,12 +63,12 @@ class InsuranceManagementManager(BaseManager):
         )
         return policy
 
-    def get_by_vehicle(self, vehicle_id: str) -> list:
+    def get_by_vehicle(self, vehicle_id: str) -> list[dict]:
         """Get records by vehicle_id."""
         items = self.list_unbound()
         return [i for i in items if i.get("vehicle_id") == vehicle_id]
 
-    def get_expiring_soon(self, days: int = 30) -> list:
+    def get_expiring_soon(self, days: int = 30) -> list[dict]:
         """Get records expiring within the given number of days."""
         from datetime import datetime, timedelta, timezone
 

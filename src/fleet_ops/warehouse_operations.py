@@ -30,7 +30,7 @@ class WarehouseOperationsManager(BaseManager):
         if len(data.get("notes", "")) > 500:
             raise ValidationError("notes too long (max 500)")
 
-    def _allowed_fields(self) -> set:
+    def _allowed_fields(self) -> set[str]:
         """Return fields allowed in update()."""
         return {
             "category",
@@ -67,12 +67,12 @@ class WarehouseOperationsManager(BaseManager):
         )
         return item
 
-    def get_by_warehouse(self, warehouse_id: str) -> list:
+    def get_by_warehouse(self, warehouse_id: str) -> list[dict]:
         """Get records by warehouse_id."""
         items = self.list_unbound()
         return [i for i in items if i.get("warehouse_id") == warehouse_id]
 
-    def get_low_stock(self) -> list:
+    def get_low_stock(self) -> list[dict]:
         """Get items below reorder level."""
         items = self.list_unbound()
         return [i for i in items if i.get("quantity", 0) <= i.get("reorder_level", 0)]

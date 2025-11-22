@@ -34,7 +34,7 @@ class VehicleInspectionManager(BaseManager):
         if len(data.get("notes", "")) > 500:
             raise ValidationError("notes too long (max 500)")
 
-    def _allowed_fields(self) -> set:
+    def _allowed_fields(self) -> set[str]:
         """Return fields allowed in update()."""
         return {
             "corrective_actions",
@@ -70,12 +70,12 @@ class VehicleInspectionManager(BaseManager):
         )
         return inspection
 
-    def get_by_vehicle(self, vehicle_id: str) -> list:
+    def get_by_vehicle(self, vehicle_id: str) -> list[dict]:
         """Get records by vehicle_id."""
         items = self.list_unbound()
         return [i for i in items if i.get("vehicle_id") == vehicle_id]
 
-    def get_failed_inspections(self) -> list:
+    def get_failed_inspections(self) -> list[dict]:
         """Get all failed inspections."""
         items = self.list_unbound()
         return [i for i in items if i.get("result") == "fail"]

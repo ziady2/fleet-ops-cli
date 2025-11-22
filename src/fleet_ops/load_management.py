@@ -28,7 +28,7 @@ class LoadManagementManager(BaseManager):
         if len(data.get("notes", "")) > 500:
             raise ValidationError("notes too long (max 500)")
 
-    def _allowed_fields(self) -> set:
+    def _allowed_fields(self) -> set[str]:
         """Return fields allowed in update()."""
         return {
             "cargo_type",
@@ -59,12 +59,12 @@ class LoadManagementManager(BaseManager):
         self._audit("assign_vehicle", load_id, {"vehicle_id": vehicle_id})
         return load_item
 
-    def get_by_vehicle(self, vehicle_id: str) -> list:
+    def get_by_vehicle(self, vehicle_id: str) -> list[dict]:
         """Get records by vehicle_id."""
         items = self.list_unbound()
         return [i for i in items if i.get("vehicle_id") == vehicle_id]
 
-    def get_overweight_loads(self, max_weight: float) -> list:
+    def get_overweight_loads(self, max_weight: float) -> list[dict]:
         """Get loads exceeding the given weight."""
         items = self.list_unbound()
         return [l_item for l_item in items if l_item.get("weight_kg", 0) > max_weight]

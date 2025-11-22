@@ -30,7 +30,7 @@ class AccidentReportingManager(BaseManager):
         if len(data.get("notes", "")) > 500:
             raise ValidationError("notes too long (max 500)")
 
-    def _allowed_fields(self) -> set:
+    def _allowed_fields(self) -> set[str]:
         """Return fields allowed in update()."""
         return {
             "date",
@@ -71,12 +71,12 @@ class AccidentReportingManager(BaseManager):
         )
         return report
 
-    def get_by_vehicle(self, vehicle_id: str) -> list:
+    def get_by_vehicle(self, vehicle_id: str) -> list[dict]:
         """Get records by vehicle_id."""
         items = self.list_unbound()
         return [i for i in items if i.get("vehicle_id") == vehicle_id]
 
-    def get_by_severity(self, severity: str) -> list:
+    def get_by_severity(self, severity: str) -> list[dict]:
         """Get records by severity."""
         items = self.list_unbound()
         return [i for i in items if i.get("severity") == severity]

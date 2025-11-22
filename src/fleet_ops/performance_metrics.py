@@ -28,7 +28,7 @@ class PerformanceMetricsManager(BaseManager):
         if len(data.get("notes", "")) > 500:
             raise ValidationError("notes too long (max 500)")
 
-    def _allowed_fields(self) -> set:
+    def _allowed_fields(self) -> set[str]:
         """Return fields allowed in update()."""
         return {
             "benchmark",
@@ -45,17 +45,17 @@ class PerformanceMetricsManager(BaseManager):
             "tags",
         }
 
-    def get_by_entity(self, entity_id: str) -> list:
+    def get_by_entity(self, entity_id: str) -> list[dict]:
         """Get records by entity_id."""
         items = self.list_unbound()
         return [i for i in items if i.get("entity_id") == entity_id]
 
-    def get_by_metric(self, metric_name: str) -> list:
+    def get_by_metric(self, metric_name: str) -> list[dict]:
         """Get records by metric_name."""
         items = self.list_unbound()
         return [i for i in items if i.get("metric_name") == metric_name]
 
-    def get_top_performers(self, metric_name: str, limit: int = 10) -> list:
+    def get_top_performers(self, metric_name: str, limit: int = 10) -> list[dict]:
         """Get top performing entities for a given metric."""
         items = self.list_unbound()
         filtered = [i for i in items if i.get("metric_name") == metric_name]

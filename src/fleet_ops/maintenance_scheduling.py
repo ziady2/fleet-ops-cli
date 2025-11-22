@@ -32,7 +32,7 @@ class MaintenanceSchedulingManager(BaseManager):
         if len(data.get("notes", "")) > 500:
             raise ValidationError("notes too long (max 500)")
 
-    def _allowed_fields(self) -> set:
+    def _allowed_fields(self) -> set[str]:
         """Return fields allowed in update()."""
         return {
             "completed_date",
@@ -67,19 +67,19 @@ class MaintenanceSchedulingManager(BaseManager):
         )
         return schedule
 
-    def get_by_vehicle(self, vehicle_id: str) -> list:
+    def get_by_vehicle(self, vehicle_id: str) -> list[dict]:
         """Get records by vehicle_id."""
         items = self.list_unbound()
         return [i for i in items if i.get("vehicle_id") == vehicle_id]
 
-    def get_by_priority(self, priority: str, strict: bool = False) -> list:
+    def get_by_priority(self, priority: str, strict: bool = False) -> list[dict]:
         """Get maintenance schedules filtered by priority."""
         if strict and priority not in MAINTENANCE_PRIORITIES:
             raise ValidationError(f"Unknown priority: {priority}. Valid: {MAINTENANCE_PRIORITIES}")
         items = self.list_unbound()
         return [s for s in items if s.get("priority") == priority]
 
-    def get_overdue(self) -> list:
+    def get_overdue(self) -> list[dict]:
         """Get overdue maintenance schedules."""
         from .utils import current_timestamp
 

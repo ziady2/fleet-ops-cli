@@ -35,7 +35,7 @@ class FleetInventoryManager(BaseManager):
         if len(data.get("notes", "")) > 500:
             raise ValidationError("notes too long (max 500)")
 
-    def _allowed_fields(self) -> set:
+    def _allowed_fields(self) -> set[str]:
         """Return fields allowed in update()."""
         return {
             "acquisition_cost",
@@ -66,7 +66,7 @@ class FleetInventoryManager(BaseManager):
         self._audit("assign_asset", asset_id, {"assignee": assignee})
         return asset
 
-    def get_by_type(self, asset_type: str) -> list:
+    def get_by_type(self, asset_type: str) -> list[dict]:
         """Get records by asset_type."""
         items = self.list_unbound()
         return [i for i in items if i.get("asset_type") == asset_type]

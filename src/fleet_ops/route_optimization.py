@@ -27,7 +27,7 @@ class RouteOptimizationManager(BaseManager):
         if len(data.get("notes", "")) > 500:
             raise ValidationError("notes too long (max 500)")
 
-    def _allowed_fields(self) -> set:
+    def _allowed_fields(self) -> set[str]:
         """Return fields allowed in update()."""
         return {
             "algorithm",
@@ -44,12 +44,12 @@ class RouteOptimizationManager(BaseManager):
             "waypoints_reordered",
         }
 
-    def get_by_route(self, route_id: str) -> list:
+    def get_by_route(self, route_id: str) -> list[dict]:
         """Get records by route_id."""
         items = self.list_unbound()
         return [i for i in items if i.get("route_id") == route_id]
 
-    def get_best_optimizations(self, min_score: float = 0.8) -> list:
+    def get_best_optimizations(self, min_score: float = 0.8) -> list[dict]:
         """Get optimizations above a minimum score."""
         items = self.list_unbound()
         return [o for o in items if o.get("optimization_score", 0) >= min_score]

@@ -26,7 +26,7 @@ class FreightBillingManager(BaseManager):
         if len(data.get("notes", "")) > 500:
             raise ValidationError("notes too long (max 500)")
 
-    def _allowed_fields(self) -> set:
+    def _allowed_fields(self) -> set[str]:
         """Return fields allowed in update()."""
         return {
             "amount",
@@ -63,12 +63,12 @@ class FreightBillingManager(BaseManager):
         )
         return invoice
 
-    def get_by_customer(self, customer_id: str) -> list:
+    def get_by_customer(self, customer_id: str) -> list[dict]:
         """Get records by customer_id."""
         items = self.list_unbound()
         return [i for i in items if i.get("customer_id") == customer_id]
 
-    def get_overdue_invoices(self) -> list:
+    def get_overdue_invoices(self) -> list[dict]:
         """Get all overdue invoices."""
         from .utils import current_timestamp
 

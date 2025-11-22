@@ -29,7 +29,7 @@ class TrainingRecordsManager(BaseManager):
         if len(data.get("notes", "")) > 500:
             raise ValidationError("notes too long (max 500)")
 
-    def _allowed_fields(self) -> set:
+    def _allowed_fields(self) -> set[str]:
         """Return fields allowed in update()."""
         return {
             "certificate_number",
@@ -47,19 +47,19 @@ class TrainingRecordsManager(BaseManager):
             "training_type",
         }
 
-    def get_by_driver(self, driver_id: str) -> list:
+    def get_by_driver(self, driver_id: str) -> list[dict]:
         """Get records by driver_id."""
         items = self.list_unbound()
         return [i for i in items if i.get("driver_id") == driver_id]
 
-    def get_by_training_type(self, training_type: str, strict: bool = False) -> list:
+    def get_by_training_type(self, training_type: str, strict: bool = False) -> list[dict]:
         """Get records filtered by training type."""
         if strict and training_type not in TRAINING_TYPES:
             raise ValidationError(f"Unknown training_type: {training_type}. Valid: {TRAINING_TYPES}")
         items = self.list_unbound()
         return [r for r in items if r.get("training_type") == training_type]
 
-    def get_expiring_certifications(self, days: int = 30) -> list:
+    def get_expiring_certifications(self, days: int = 30) -> list[dict]:
         """Get training certifications expiring soon."""
         from datetime import datetime, timedelta, timezone
 

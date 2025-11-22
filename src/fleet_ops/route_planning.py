@@ -26,7 +26,7 @@ class RoutePlanningManager(BaseManager):
         if len(data.get("notes", "")) > 500:
             raise ValidationError("notes too long (max 500)")
 
-    def _allowed_fields(self) -> set:
+    def _allowed_fields(self) -> set[str]:
         """Return fields allowed in update()."""
         return {
             "destination",
@@ -59,7 +59,7 @@ class RoutePlanningManager(BaseManager):
         )
         return route
 
-    def get_routes_by_origin(self, origin: str) -> list:
+    def get_routes_by_origin(self, origin: str) -> list[dict]:
         """Get routes filtered by origin."""
         items = self.list_unbound()
         return [r for r in items if r.get("origin") == origin]

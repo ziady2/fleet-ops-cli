@@ -38,7 +38,7 @@ class CargoManagementManager(BaseManager):
         if len(data.get("notes", "")) > 500:
             raise ValidationError("notes too long (max 500)")
 
-    def _allowed_fields(self) -> set:
+    def _allowed_fields(self) -> set[str]:
         """Return fields allowed in update()."""
         return {
             "cargo_id_code",
@@ -76,12 +76,12 @@ class CargoManagementManager(BaseManager):
         )
         return cargo
 
-    def get_by_classification(self, classification: str) -> list:
+    def get_by_classification(self, classification: str) -> list[dict]:
         """Get records by classification."""
         items = self.list_unbound()
         return [i for i in items if i.get("classification") == classification]
 
-    def get_hazardous(self) -> list:
+    def get_hazardous(self) -> list[dict]:
         """Get all hazardous cargo items."""
         items = self.list_unbound()
         return [c for c in items if c.get("classification") == "hazardous"]

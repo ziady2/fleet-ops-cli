@@ -29,7 +29,7 @@ class DriverManagementManager(BaseManager):
         if len(data.get("notes", "")) > 500:
             raise ValidationError("notes too long (max 500)")
 
-    def _allowed_fields(self) -> set:
+    def _allowed_fields(self) -> set[str]:
         """Return fields allowed in update()."""
         return {
             "address",
@@ -69,12 +69,12 @@ class DriverManagementManager(BaseManager):
             None,
         )
 
-    def get_active_drivers(self) -> list:
+    def get_active_drivers(self) -> list[dict]:
         """Get all active drivers."""
         items = self.list_unbound()
         return [d for d in items if d.get("driver_status") == "active"]
 
-    def get_by_status(self, driver_status: str) -> list:
+    def get_by_status(self, driver_status: str) -> list[dict]:
         """Get drivers filtered by status."""
         if driver_status not in DRIVER_STATUSES:
             raise ValidationError(f"Invalid driver_status: {driver_status}")

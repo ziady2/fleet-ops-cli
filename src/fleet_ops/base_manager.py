@@ -68,7 +68,7 @@ class BaseManager:
         audits.append(entry)
         self.storage.save("audit_log", audits)  # type: ignore[union-attr]
 
-    def list_unbound(self, **kwargs: object) -> list:
+    def list_unbound(self, **kwargs: object) -> list[dict]:
         self._check_access("read")
         return self.storage.load(self._collection_name())  # type: ignore[union-attr]
 
@@ -93,7 +93,7 @@ class BaseManager:
         return item
 
     def update(self, item_id: str, data: dict) -> dict:
-        PROTECTED = {"id", "created_at", "status", "role"}
+        PROTECTED = {"id", "created_at", "status", "role", "type"}
         bad = PROTECTED & set(data.keys())
         if bad:
             raise ValueError(f"Cannot update protected fields: {bad}")
@@ -120,7 +120,7 @@ class BaseManager:
         self._audit("delete", item_id, {})
         return True
 
-    def list_items(self, offset: int = 0, limit: int = 50) -> list:
+    def list_items(self, offset: int = 0, limit: int = 50) -> list[dict]:
         items = self.list_unbound()
         offset = max(MIN_OFFSET, offset)
         return items[offset : offset + limit]
@@ -128,6 +128,6 @@ class BaseManager:
     def _validate_data(self, data: dict) -> None:
         """Subclass hook for domain-specific validation."""
 
-    def _allowed_fields(self) -> set:
+    def _allowed_fields(self) -> set[str]:
         """Subclass hook: return set of fields allowed in update()."""
         return set()

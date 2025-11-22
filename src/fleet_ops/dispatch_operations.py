@@ -28,7 +28,7 @@ class DispatchOperationsManager(BaseManager):
         if len(data.get("notes", "")) > 500:
             raise ValidationError("notes too long (max 500)")
 
-    def _allowed_fields(self) -> set:
+    def _allowed_fields(self) -> set[str]:
         """Return fields allowed in update()."""
         return {
             "cargo_description",
@@ -63,12 +63,12 @@ class DispatchOperationsManager(BaseManager):
         )
         return order
 
-    def get_by_driver(self, driver_id: str) -> list:
+    def get_by_driver(self, driver_id: str) -> list[dict]:
         """Get records by driver_id."""
         items = self.list_unbound()
         return [i for i in items if i.get("driver_id") == driver_id]
 
-    def get_active_dispatches(self) -> list:
+    def get_active_dispatches(self) -> list[dict]:
         """Get all active dispatch orders."""
         items = self.list_unbound()
         return [o for o in items if o.get("delivered_at") is None]

@@ -27,7 +27,7 @@ class FuelManagementManager(BaseManager):
         if len(data.get("currency", "")) > 10:
             raise ValidationError("currency too long (max 10)")
 
-    def _allowed_fields(self) -> set:
+    def _allowed_fields(self) -> set[str]:
         """Return fields allowed in update()."""
         return {
             "cost",
@@ -44,12 +44,12 @@ class FuelManagementManager(BaseManager):
             "vehicle_id",
         }
 
-    def get_by_vehicle(self, vehicle_id: str) -> list:
+    def get_by_vehicle(self, vehicle_id: str) -> list[dict]:
         """Get records by vehicle_id."""
         items = self.list_unbound()
         return [i for i in items if i.get("vehicle_id") == vehicle_id]
 
-    def get_by_fuel_type(self, fuel_type: str, strict: bool = False) -> list:
+    def get_by_fuel_type(self, fuel_type: str, strict: bool = False) -> list[dict]:
         """Get fuel records by fuel type."""
         if strict and fuel_type not in SUPPORTED_FUEL_TYPES:
             raise ValidationError(f"Unknown fuel_type: {fuel_type}. Valid: {SUPPORTED_FUEL_TYPES}")
