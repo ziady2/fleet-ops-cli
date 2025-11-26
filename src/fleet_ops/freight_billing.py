@@ -80,3 +80,4 @@ class FreightBillingManager(BaseManager):
             if i.get("due_date", "") < now
             and i.get("payment_status") != "paid"
         ]
+
