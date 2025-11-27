@@ -204,3 +204,6 @@ from .fleet_lifecycle_costing import FleetLifecycleCostingManager  # noqa: F401,
 
 # Batch 18: Final module
 from .fleet_predictive_maintenance import FleetPredictiveMaintenanceManager  # noqa: F401, E402
+
+# Batch 19: Final module
+from .fleet_financial_reporting import FleetFinancialReportingManager  # noqa: F401, E402
