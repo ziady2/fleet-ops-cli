@@ -129,3 +129,15 @@ from .fleet_remarketing import FleetRemarketingManager  # noqa: F401, E402
 from .fleet_route_scheduling import FleetRouteSchedulingManager  # noqa: F401, E402
 from .fleet_subcontractor_management import FleetSubcontractorManagementManager  # noqa: F401, E402
 from .fleet_telematics_analysis import FleetTelematicsAnalysisManager  # noqa: F401, E402
+
+# Batch 10
+from .fleet_accessory_tracking import FleetAccessoryTrackingManager  # noqa: F401, E402
+from .fleet_client_portal import FleetClientPortalManager  # noqa: F401, E402
+from .fleet_driver_payroll import FleetDriverPayrollManager  # noqa: F401, E402
+from .fleet_emissions_tracking import FleetEmissionsTrackingManager  # noqa: F401, E402
+from .fleet_relay_planning import FleetRelayPlanningManager  # noqa: F401, E402
+from .fleet_trip_logging import FleetTripLoggingManager  # noqa: F401, E402
+from .fleet_vendor_negotiation import FleetVendorNegotiationManager  # noqa: F401, E402
+from .fleet_wash_service import FleetWashServiceManager  # noqa: F401, E402
+from .fleet_weight_compliance import FleetWeightComplianceManager  # noqa: F401, E402
+from .fleet_yard_management import FleetYardManagementManager  # noqa: F401, E402
