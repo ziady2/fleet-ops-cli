@@ -185,3 +185,10 @@ from .fleet_tire_wear_predictor import FleetTireWearPredictorManager  # noqa: F4
 from .fleet_carbon_offset import FleetCarbonOffsetManager  # noqa: F401, E402
 from .fleet_utilization_rate import FleetUtilizationRateManager  # noqa: F401, E402
 from .fleet_accident_cost_analyzer import FleetAccidentCostAnalyzerManager  # noqa: F401, E402
+
+# Batch 15: Heavy-computation domain modules
+from .fleet_operating_ratio import FleetOperatingRatioManager  # noqa: F401, E402
+from .fleet_fuel_price_tracker import FleetFuelPriceTrackerManager  # noqa: F401, E402
+from .fleet_driver_compensation import FleetDriverCompensationManager  # noqa: F401, E402
+from .fleet_route_distance_matrix import FleetRouteDistanceMatrixManager  # noqa: F401, E402
+from .fleet_compliance_risk_scorer import FleetComplianceRiskScorerManager  # noqa: F401, E402

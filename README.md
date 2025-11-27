@@ -391,6 +391,325 @@ docker-compose up
 
 The error tracking system automatically redacts variable values from tracebacks, showing only file paths and exception types. This prevents sensitive data from leaking into error logs.
 
+## Advanced Usage Examples
+
+### Vehicle Tracking with Driver Assignment
+
+```python
+from fleet_ops.storage import Storage
+from fleet_ops.vehicle_tracking import VehicleTrackingManager
+
+storage = Storage("/path/to/data")
+config = {"secret_key": "your-secret", "api_key": "your-key"}
+
+mgr = VehicleTrackingManager(storage, config)
+
+# Create a vehicle
+vehicle = mgr.create({
+    "plate_number": "ABC-1234",
+    "vehicle_type": "truck",
+    "make": "Ford",
+    "model": "F-150",
+    "year": 2023,
+    "fuel_type": "diesel",
+    "mileage": 15000,
+})
+
+# Assign a driver
+mgr.assign_driver(vehicle["id"], "driver-456")
+
+# Update mileage
+mgr.update_mileage(vehicle["id"], 15500.5)
+
+# Look up by plate number
+found = mgr.get_by_plate("ABC-1234")
+print(f"Vehicle: {found['make']} {found['model']}")
+```
+
+### Route Planning with Waypoints
+
+```python
+from fleet_ops.route_planning import RoutePlanningManager
+
+mgr = RoutePlanningManager(storage, config)
+
+route = mgr.create({
+    "route_name": "Cairo to Alexandria",
+    "origin": "Cairo",
+    "destination": "Alexandria",
+    "distance_km": 220.5,
+    "estimated_time_minutes": 180,
+})
+
+# Add waypoints along the route
+mgr.add_waypoint(route["id"], {
+    "name": "Tanta Rest Stop",
+    "km_marker": 95.0,
+    "stop_duration_min": 15,
+})
+
+# Get optimized route details
+details = mgr.get_route_details(route["id"])
+```
+
+### Fuel Management and Cost Tracking
+
+```python
+from fleet_ops.fuel_management import FuelManagementManager
+
+mgr = FuelManagementManager(storage, config)
+
+# Record a fuel purchase
+record = mgr.create({
+    "vehicle_id": "vh-001",
+    "fuel_type": "diesel",
+    "liters": 85.5,
+    "cost_per_liter": 1.45,
+    "total_cost": 123.98,
+    "station_id": "station-42",
+    "odometer": 45200,
+})
+
+# Calculate fuel efficiency
+efficiency = mgr.calculate_fuel_efficiency("vh-001")
+print(f"Avg consumption: {efficiency['avg_liters_per_100km']} L/100km")
+```
+
+### Insurance Premium Calculation
+
+```python
+from fleet_ops.fleet_insurance_calculator import FleetInsuranceCalculatorManager
+
+mgr = FleetInsuranceCalculatorManager(storage, config)
+
+policy = mgr.create({
+    "vehicle_id": "vh-001",
+    "vehicle_type": "truck",
+    "vehicle_age_years": 5,
+    "coverage_type": "comprehensive",
+    "driver_experience_years": 10,
+    "accident_count": 1,
+    "violation_count": 0,
+    "annual_mileage_km": 40000,
+    "deductible": 1000,
+})
+
+# Calculate premium with all risk factors
+premium = mgr.calculate_premium(policy["id"])
+print(f"Annual premium: ${premium['final_annual_premium']:.2f}")
+print(f"Monthly: ${premium['monthly_premium']:.2f}")
+print(f"Risk score: {premium['risk_score']}")
+
+# Fleet-wide premium analysis
+total = mgr.calculate_fleet_total_premium()
+print(f"Fleet total: ${total['total_estimated_premium']:.2f}")
+```
+
+### Carbon Emissions and Offset Tracking
+
+```python
+from fleet_ops.fleet_carbon_offset import FleetCarbonOffsetManager
+
+mgr = FleetCarbonOffsetManager(storage, config)
+
+record = mgr.create({
+    "vehicle_id": "vh-001",
+    "fuel_type": "diesel",
+    "fuel_consumed_liters": 500.0,
+    "period": "2024-Q1",
+    "distance_km": 3200.0,
+})
+
+# Calculate emissions from fuel consumption
+emissions = mgr.calculate_emissions(record["id"])
+print(f"CO2: {emissions['co2_kg']:.2f} kg ({emissions['co2_tons']:.4f} tons)")
+print(f"Offset cost: ${emissions['offset_cost_usd']:.2f}")
+print(f"CO2/km: {emissions['co2_per_km']:.4f} kg/km")
+
+# Fleet-wide carbon footprint
+footprint = mgr.calculate_fleet_carbon_footprint()
+print(f"Fleet CO2: {footprint['total_co2_tons']:.2f} tons")
+```
+
+### Revenue Forecasting with Linear Trends
+
+```python
+from fleet_ops.fleet_revenue_forecaster import FleetRevenueForecasterManager
+
+mgr = FleetRevenueForecasterManager(storage, config)
+
+# Add historical revenue data
+for period, rev, cost in [
+    ("2023-Q1", 120000, 95000), ("2023-Q2", 135000, 100000),
+    ("2023-Q3", 142000, 105000), ("2023-Q4", 155000, 110000),
+    ("2024-Q1", 160000, 112000),
+]:
+    mgr.create({"period": period, "revenue": rev, "cost": cost, "vehicle_count": 25})
+
+# Forecast next 4 quarters
+forecasts = mgr.forecast_linear(periods_ahead=4)
+for f in forecasts:
+    print(f"Period +{f['period_offset']}: ${f['predicted_revenue']:.2f}")
+
+# Growth rate analysis
+growth = mgr.calculate_growth_rates()
+for g in growth:
+    print(f"{g['period']}: {g['growth_pct']:+.1f}%")
+```
+
+### Route Distance Matrix (Haversine)
+
+```python
+from fleet_ops.fleet_route_distance_matrix import FleetRouteDistanceMatrixManager
+
+mgr = FleetRouteDistanceMatrixManager(storage, config)
+
+# Add routes with GPS coordinates
+mgr.create({
+    "origin_name": "Cairo",
+    "origin_lat": 30.0444, "origin_lng": 31.2357,
+    "dest_name": "Alexandria",
+    "dest_lat": 31.2001, "dest_lng": 29.9187,
+})
+mgr.create({
+    "origin_name": "Alexandria",
+    "origin_lat": 31.2001, "origin_lng": 29.9187,
+    "dest_name": "Port Said",
+    "dest_lat": 31.2653, "dest_lng": 32.3019,
+})
+
+# Build full NxN distance matrix
+matrix = mgr.build_distance_matrix()
+for city_a in matrix["locations"]:
+    for city_b in matrix["locations"]:
+        dist = matrix["matrix"][city_a][city_b]
+        if dist > 0:
+            print(f"{city_a} → {city_b}: {dist:.1f} km")
+```
+
+### Compliance Risk Scoring
+
+```python
+from fleet_ops.fleet_compliance_risk_scorer import FleetComplianceRiskScorerManager
+
+mgr = FleetComplianceRiskScorerManager(storage, config)
+
+# Record violations
+mgr.create({
+    "vehicle_id": "vh-001",
+    "inspection_date": "2024-01-15",
+    "violation_category": "hours_of_service",
+    "severity": "major",
+    "fine_amount": 500.0,
+})
+
+# Calculate risk score
+score = mgr.calculate_risk_score("vh-001")
+print(f"Risk: {score['risk_score']:.1f} ({score['risk_level']})")
+print(f"Unresolved: {score['unresolved_count']}")
+
+# Fleet compliance overview
+summary = mgr.get_fleet_compliance_summary()
+print(f"Risk distribution: {summary['risk_distribution']}")
+```
+
+### Tire Wear Prediction
+
+```python
+from fleet_ops.fleet_tire_wear_predictor import FleetTireWearPredictorManager
+
+mgr = FleetTireWearPredictorManager(storage, config)
+
+tire = mgr.create({
+    "vehicle_id": "vh-001",
+    "tire_position": "front_left",
+    "tread_depth_mm": 5.5,
+    "mileage_at_measurement": 45000,
+    "install_mileage": 10000,
+    "initial_tread_depth_mm": 8.0,
+})
+
+# Predict when replacement is needed
+prediction = mgr.predict_replacement_mileage(tire["id"])
+print(f"Remaining: {prediction['remaining_km']:.0f} km")
+print(f"Replace at: {prediction['replacement_mileage']:.0f} km")
+print(f"Wear rate: {prediction['wear_rate_mm_per_1000km']:.2f} mm/1000km")
+print(f"Life left: {prediction['tread_life_remaining_pct']:.1f}%")
+```
+
+### Operating Ratio Analysis
+
+```python
+from fleet_ops.fleet_operating_ratio import FleetOperatingRatioManager
+
+mgr = FleetOperatingRatioManager(storage, config)
+
+period = mgr.create({
+    "period": "2024-Q1",
+    "revenue": 500000.0,
+    "vehicle_count": 50,
+    "fuel_cost": 120000.0,
+    "labor_cost": 180000.0,
+    "maintenance_cost": 35000.0,
+    "insurance_cost": 25000.0,
+    "depreciation_cost": 40000.0,
+    "toll_cost": 15000.0,
+    "admin_cost": 20000.0,
+})
+
+analysis = mgr.calculate_operating_ratio(period["id"])
+print(f"Operating ratio: {analysis['operating_ratio_pct']:.1f}%")
+print(f"Profit margin: {analysis['margin_pct']:.1f}%")
+print(f"Revenue/vehicle: ${analysis['revenue_per_vehicle']:.2f}")
+print(f"Largest cost: {analysis['largest_cost_category']}")
+```
+
+## Monitoring and Observability
+
+### Health Checks
+
+The health checker performs read-only checks on system components:
+
+```python
+from fleet_ops.health import HealthChecker
+
+checker = HealthChecker(storage)
+result = checker.check()
+print(f"Status: {result['status']}")
+for component in result.get("components", []):
+    print(f"  {component['component']}: {component['status']}")
+```
+
+### Metrics Collection
+
+```python
+from fleet_ops.metrics import MetricsCollector
+
+metrics = MetricsCollector()
+metrics.increment("vehicles.created")
+metrics.timer("route.optimization", 1.234)
+metrics.gauge("active.vehicles", 42)
+
+snapshot = metrics.get_snapshot()
+print(f"Counters: {snapshot['counters']}")
+```
+
+### Error Tracking with Redaction
+
+```python
+from fleet_ops.error_tracking import ErrorTracker
+
+tracker = ErrorTracker(storage)
+try:
+    raise ValueError("Something went wrong")
+except Exception as exc:
+    tracker.track(exc)
+
+# Tracebacks are automatically redacted:
+# Only file paths and exception types are stored
+# No variable values or sensitive data in logs
+```
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on how to contribute to this project.
