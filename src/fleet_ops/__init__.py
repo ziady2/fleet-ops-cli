@@ -93,3 +93,15 @@ from .fleet_parking_management import FleetParkingManagementManager  # noqa: F40
 from .fleet_regulatory_filings import FleetRegulatoryFilingsManager  # noqa: F401, E402
 from .fleet_tax_reporting import FleetTaxReportingManager  # noqa: F401, E402
 from .fleet_warranty_management import FleetWarrantyManagementManager  # noqa: F401, E402
+
+# Batch 7
+from .fleet_auction_management import FleetAuctionManagementManager  # noqa: F401, E402
+from .fleet_battery_management import FleetBatteryManagementManager  # noqa: F401, E402
+from .fleet_border_crossing import FleetBorderCrossingManager  # noqa: F401, E402
+from .fleet_ev_charging import FleetEvChargingManager  # noqa: F401, E402
+from .fleet_hazmat_compliance import FleetHazmatComplianceManager  # noqa: F401, E402
+from .fleet_payload_optimization import FleetPayloadOptimizationManager  # noqa: F401, E402
+from .fleet_refrigeration_monitoring import FleetRefrigerationMonitoringManager  # noqa: F401, E402
+from .fleet_roadside_assistance import FleetRoadsideAssistanceManager  # noqa: F401, E402
+from .fleet_seasonal_planning import FleetSeasonalPlanningManager  # noqa: F401, E402
+from .fleet_weather_routing import FleetWeatherRoutingManager  # noqa: F401, E402
