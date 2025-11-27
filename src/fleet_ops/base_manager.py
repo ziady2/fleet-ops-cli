@@ -23,12 +23,14 @@ class BaseManager:
         self.logger = logging.getLogger(self.__class__.__name__)
         self._rate_limit_lock = threading.Lock()
         self._rate_limit_timestamps: list[float] = []
-        self._init_metrics()
+        self._init_infrastructure()
 
-    def _init_metrics(self) -> None:
+    def _init_infrastructure(self) -> None:
+        from .error_tracking import ErrorTracker
         from .metrics import MetricsCollector
 
         self.metrics = MetricsCollector()
+        self.error_tracker = ErrorTracker(self.storage)
 
     def _collection_name(self) -> str:
         if not self.COLLECTION_NAME:
@@ -60,9 +62,14 @@ class BaseManager:
         self.logger.info("Write operation: %s on %s", action, self._collection_name())
         self.metrics.increment(f"{self._collection_name()}.{action}")
         items = self.storage.load(self._collection_name())  # type: ignore[union-attr]
-        yield items
-        self.storage.save(self._collection_name(), items)  # type: ignore[union-attr]
-        self.logger.debug("Write completed: %s", action)
+        try:
+            yield items
+            self.storage.save(self._collection_name(), items)  # type: ignore[union-attr]
+            self.logger.debug("Write completed: %s", action)
+        except Exception as exc:
+            self.error_tracker.track(exc)
+            self.logger.error("Write failed: %s — %s", action, type(exc).__name__)
+            raise
 
     def _build_audit_entry(self, action: str, item_id: str, details: dict) -> dict:
         from .utils import current_timestamp, generate_id
@@ -87,10 +94,12 @@ class BaseManager:
     def list_unbound(self, **kwargs: object) -> list[dict]:
         self._check_access("read")
         self.logger.debug("Query: list_unbound on %s", self._collection_name())
+        self.metrics.increment(f"{self._collection_name()}.list")
         return self.storage.load(self._collection_name())  # type: ignore[union-attr]
 
     def get(self, item_id: str) -> dict | None:
         self._check_access("read")
+        self.metrics.increment(f"{self._collection_name()}.get")
         items = self.storage.load(self._collection_name())  # type: ignore[union-attr]
         return next((i for i in items if i["id"] == item_id), None)
 
