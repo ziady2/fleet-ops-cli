@@ -141,3 +141,15 @@ from .fleet_vendor_negotiation import FleetVendorNegotiationManager  # noqa: F40
 from .fleet_wash_service import FleetWashServiceManager  # noqa: F401, E402
 from .fleet_weight_compliance import FleetWeightComplianceManager  # noqa: F401, E402
 from .fleet_yard_management import FleetYardManagementManager  # noqa: F401, E402
+
+# Batch 11
+from .fleet_branding_management import FleetBrandingManagementManager  # noqa: F401, E402
+from .fleet_cleaning_schedule import FleetCleaningScheduleManager  # noqa: F401, E402
+from .fleet_communication_log import FleetCommunicationLogManager  # noqa: F401, E402
+from .fleet_fuel_theft_detection import FleetFuelTheftDetectionManager  # noqa: F401, E402
+from .fleet_key_management import FleetKeyManagementManager  # noqa: F401, E402
+from .fleet_odometer_verification import FleetOdometerVerificationManager  # noqa: F401, E402
+from .fleet_overnight_parking import FleetOvernightParkingManager  # noqa: F401, E402
+from .fleet_registration_renewal import FleetRegistrationRenewalManager  # noqa: F401, E402
+from .fleet_speed_monitoring import FleetSpeedMonitoringManager  # noqa: F401, E402
+from .fleet_windshield_repair import FleetWindshieldRepairManager  # noqa: F401, E402
