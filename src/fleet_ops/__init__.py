@@ -177,3 +177,11 @@ from .fleet_route_profitability import FleetRouteProfitabilityManager  # noqa: F
 from .fleet_service_interval import FleetServiceIntervalManager  # noqa: F401, E402
 from .fleet_tco_analysis import FleetTcoAnalysisManager  # noqa: F401, E402
 from .fleet_weight_distribution import FleetWeightDistributionManager  # noqa: F401, E402
+
+# Batch 14: Heavy-computation domain modules
+from .fleet_insurance_calculator import FleetInsuranceCalculatorManager  # noqa: F401, E402
+from .fleet_revenue_forecaster import FleetRevenueForecasterManager  # noqa: F401, E402
+from .fleet_tire_wear_predictor import FleetTireWearPredictorManager  # noqa: F401, E402
+from .fleet_carbon_offset import FleetCarbonOffsetManager  # noqa: F401, E402
+from .fleet_utilization_rate import FleetUtilizationRateManager  # noqa: F401, E402
+from .fleet_accident_cost_analyzer import FleetAccidentCostAnalyzerManager  # noqa: F401, E402

@@ -27,10 +27,12 @@ class BaseManager:
 
     def _init_infrastructure(self) -> None:
         from .error_tracking import ErrorTracker
+        from .health import HealthChecker
         from .metrics import MetricsCollector
 
         self.metrics = MetricsCollector()
         self.error_tracker = ErrorTracker(self.storage)
+        self.health_checker = HealthChecker(self.storage)
 
     def _collection_name(self) -> str:
         if not self.COLLECTION_NAME:
