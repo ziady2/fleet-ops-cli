@@ -165,3 +165,15 @@ from .fleet_seat_inspection import FleetSeatInspectionManager  # noqa: F401, E40
 from .fleet_steering_inspection import FleetSteeringInspectionManager  # noqa: F401, E402
 from .fleet_suspension_monitoring import FleetSuspensionMonitoringManager  # noqa: F401, E402
 from .fleet_wiper_inspection import FleetWiperInspectionManager  # noqa: F401, E402
+
+# Batch 13
+from .fleet_depreciation_calculator import FleetDepreciationCalculatorManager  # noqa: F401, E402
+from .fleet_downtime_tracker import FleetDowntimeTrackerManager  # noqa: F401, E402
+from .fleet_driver_scoring import FleetDriverScoringManager  # noqa: F401, E402
+from .fleet_fuel_efficiency import FleetFuelEfficiencyManager  # noqa: F401, E402
+from .fleet_lease_tracker import FleetLeaseTrackerManager  # noqa: F401, E402
+from .fleet_penalty_tracker import FleetPenaltyTrackerManager  # noqa: F401, E402
+from .fleet_route_profitability import FleetRouteProfitabilityManager  # noqa: F401, E402
+from .fleet_service_interval import FleetServiceIntervalManager  # noqa: F401, E402
+from .fleet_tco_analysis import FleetTcoAnalysisManager  # noqa: F401, E402
+from .fleet_weight_distribution import FleetWeightDistributionManager  # noqa: F401, E402
