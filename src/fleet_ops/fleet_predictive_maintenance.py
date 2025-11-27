@@ -585,6 +585,66 @@ class FleetPredictiveMaintenanceManager(BaseManager):
         self._audit("update_operating_hours", record_id, {"operating_hours": hours})
         return item
 
+    def spare_parts_demand_forecast(self, lead_time_days: int = 14, service_level: float = 0.95) -> list[dict]:
+        """Forecast spare parts demand using Poisson distribution and safety stock.
+
+        For each component type, estimates expected failures during lead time
+        using fleet-wide failure rates, then calculates reorder point and
+        safety stock using the inverse Poisson CDF approximation.
+        """
+        items = self.list_unbound()
+        if not items:
+            return []
+        if lead_time_days < 1:
+            lead_time_days = 1
+        if service_level <= 0 or service_level >= 1:
+            service_level = 0.95
+        type_groups: dict[str, list[dict]] = {}
+        for item in items:
+            ctype = item.get("component_type", "unknown")
+            if ctype not in type_groups:
+                type_groups[ctype] = []
+            type_groups[ctype].append(item)
+        z_scores = {0.90: 1.282, 0.95: 1.645, 0.99: 2.326}
+        z = z_scores.get(service_level)
+        if z is None:
+            z = 1.645
+        forecasts = []
+        for ctype, components in type_groups.items():
+            total_hours = 0.0
+            total_failures = 0
+            for comp in components:
+                hours = comp.get("operating_hours", 0)
+                if isinstance(hours, (int, float)):
+                    total_hours += hours
+                history = comp.get("failure_history", [])
+                if isinstance(history, list):
+                    total_failures += len(history)
+            if total_hours <= 0:
+                continue
+            failure_rate_per_hour = total_failures / total_hours
+            daily_operating_hours = 16
+            lambda_lead = failure_rate_per_hour * daily_operating_hours * lead_time_days * len(components)
+            safety_stock = z * math.sqrt(lambda_lead) if lambda_lead > 0 else 0
+            reorder_point = lambda_lead + safety_stock
+            annual_demand = failure_rate_per_hour * daily_operating_hours * 365 * len(components)
+            forecasts.append(
+                {
+                    "component_type": ctype,
+                    "fleet_count": len(components),
+                    "total_observed_failures": total_failures,
+                    "failure_rate_per_hour": round(failure_rate_per_hour, 8),
+                    "expected_failures_lead_time": round(lambda_lead, 2),
+                    "safety_stock": round(safety_stock, 1),
+                    "reorder_point": math.ceil(reorder_point),
+                    "annual_demand_estimate": round(annual_demand, 1),
+                    "lead_time_days": lead_time_days,
+                    "service_level": service_level,
+                }
+            )
+        forecasts.sort(key=lambda x: x["annual_demand_estimate"], reverse=True)
+        return forecasts
+
     def record_failure(self, record_id: str, failure_mode: str, repair_cost: float) -> dict:
         """Record a component failure event."""
         if not failure_mode or len(failure_mode) > 200:
