@@ -73,11 +73,12 @@ class BaseManager:
 
     def _audit(self, action: str, item_id: str, details: dict) -> None:
         if not self.config.get("enable_audit", True):
-            return
+            return None
         entry = self._build_audit_entry(action, item_id, details)
         audits = self.storage.load("audit_log")  # type: ignore[union-attr]
         audits.append(entry)
         self.storage.save("audit_log", audits)  # type: ignore[union-attr]
+        return None
 
     def list_unbound(self, **kwargs: object) -> list[dict]:
         self._check_access("read")

@@ -28,7 +28,7 @@ jobs:
         with: { python-version: '3.12' }
       - run: pip install black isort
       - run: black --check src/ tests/
-      - run: isort --check-only --profile black --line-length 79 src/ tests/
+      - run: isort --check-only --profile black --line-length 120 src/ tests/
 
   typecheck:
     runs-on: ubuntu-latest

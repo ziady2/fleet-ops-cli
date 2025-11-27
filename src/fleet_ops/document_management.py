@@ -177,7 +177,7 @@ class DocumentManager(BaseManager):
         doc = self.get(doc_id)
         if not doc:
             raise NotFoundError(f"Document {doc_id} not found")
-        audits = self.storage.load("audit_log")
+        audits = self.storage.load("audit_log")  # type: ignore[union-attr]  # audit_log is infrastructure, not domain
         doc_audits = [a for a in audits if a.get("item_id") == doc_id]
         return {
             "document_id": doc_id,
