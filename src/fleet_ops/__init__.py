@@ -192,3 +192,8 @@ from .fleet_fuel_price_tracker import FleetFuelPriceTrackerManager  # noqa: F401
 from .fleet_driver_compensation import FleetDriverCompensationManager  # noqa: F401, E402
 from .fleet_route_distance_matrix import FleetRouteDistanceMatrixManager  # noqa: F401, E402
 from .fleet_compliance_risk_scorer import FleetComplianceRiskScorerManager  # noqa: F401, E402
+
+# Batch 16: Final heavy-computation domain modules
+from .fleet_roi_calculator import FleetRoiCalculatorManager  # noqa: F401, E402
+from .fleet_fleet_valuation import FleetFleetValuationManager  # noqa: F401, E402
+from .fleet_demand_forecasting import FleetDemandForecastingManager  # noqa: F401, E402
