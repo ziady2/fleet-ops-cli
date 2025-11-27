@@ -13,21 +13,19 @@ class ErrorTracker:
         self.storage = storage
 
     def _redact_traceback(self, tb: Any) -> list[str]:
-        """Redact traceback to file paths and line numbers only — no variable values."""
+        """Redact traceback to file paths and line numbers only. No variable values, no user data."""
         if tb is None:
             return []
         frames = traceback.extract_tb(tb)
         return [f"{f.filename}:{f.lineno} in {f.name}" for f in frames]
 
     def track(self, error: Exception, context: str = "") -> dict:
-        """Record an error with a redacted traceback. Stores only error type, never str(error)."""
+        """Capture error with redacted traceback. Stores error TYPE only, never error message or values."""
         redacted = self._redact_traceback(error.__traceback__)
         entry = {
             "id": generate_id(),
             "timestamp": current_timestamp(),
             "error_type": type(error).__name__,
-            "message": type(error).__name__,
-            "context": context,
             "traceback_summary": redacted,
         }
         errors = self.storage.load("error_log")  # type: ignore[union-attr]

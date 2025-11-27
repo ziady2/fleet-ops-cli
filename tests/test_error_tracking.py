@@ -9,8 +9,7 @@ class TestErrorTracker:
         except ValueError as e:
             entry = tracker.track(e, context="test")
         assert entry["error_type"] == "ValueError"
-        assert entry["message"] == "ValueError"
-        assert entry["context"] == "test"
+        assert "message" not in entry
         assert "traceback_summary" in entry
         assert isinstance(entry["traceback_summary"], list)
         assert len(entry["traceback_summary"]) > 0
