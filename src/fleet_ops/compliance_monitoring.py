@@ -182,3 +182,84 @@ class ComplianceMonitoringManager(BaseManager):
         """Get records modified after the given date."""
         items = self.list_unbound()
         return [r for r in items if r.get("updated_at", "") >= since_date]
+
+    def violation_severity_score(self, entity_id: str) -> dict:
+        """Calculate a weighted severity score for all violations of an entity."""
+        records = self.list_unbound()
+        entity_records = [r for r in records if r.get("entity_id") == entity_id]
+        severity_weights = {"critical": 10, "major": 5, "minor": 2, "warning": 1}
+        total_score = 0
+        violation_counts: dict[str, int] = {}
+        for r in entity_records:
+            severity = r.get("severity", "minor")
+            weight = severity_weights.get(severity, 1)
+            total_score += weight
+            violation_counts[severity] = violation_counts.get(severity, 0) + 1
+        risk_level = (
+            "critical" if total_score > 50 else "high" if total_score > 25 else "medium" if total_score > 10 else "low"
+        )
+        return {
+            "entity_id": entity_id,
+            "total_violations": len(entity_records),
+            "severity_score": total_score,
+            "risk_level": risk_level,
+            "breakdown": violation_counts,
+        }
+
+    def audit_readiness(self, requirements: list[str], completed: list[str]) -> dict:
+        """Calculate audit readiness percentage."""
+        if not requirements:
+            raise ValidationError("Requirements list cannot be empty")
+        completed_set = set(completed)
+        met = [r for r in requirements if r in completed_set]
+        missing = [r for r in requirements if r not in completed_set]
+        pct = len(met) / len(requirements) * 100
+        return {
+            "total_requirements": len(requirements),
+            "completed": len(met),
+            "missing": len(missing),
+            "readiness_pct": round(pct, 1),
+            "missing_items": missing[:10],
+            "audit_ready": pct >= 90,
+        }
+
+    def regulation_gap_analysis(self, current_policies: list[str], required_policies: list[str]) -> dict:
+        """Analyze gaps between current and required regulatory policies."""
+        current_set = set(current_policies)
+        required_set = set(required_policies)
+        gaps = required_set - current_set
+        excess = current_set - required_set
+        overlap = current_set & required_set
+        coverage = len(overlap) / max(len(required_set), 1) * 100
+        return {
+            "total_required": len(required_set),
+            "total_current": len(current_set),
+            "gaps": sorted(gaps),
+            "excess_policies": sorted(excess),
+            "coverage_pct": round(coverage, 1),
+            "compliant": len(gaps) == 0,
+            "priority_gaps": sorted(gaps)[:5],
+        }
+
+    def compliance_trend(self) -> dict:
+        """Analyze compliance violation trends over time."""
+        records = self.list_unbound()
+        monthly: dict[str, int] = {}
+        for r in records:
+            month = r.get("created_at", "")[:7]
+            if month:
+                monthly[month] = monthly.get(month, 0) + 1
+        sorted_months = sorted(monthly.keys())
+        if len(sorted_months) >= 2:
+            first = monthly[sorted_months[0]]
+            last = monthly[sorted_months[-1]]
+            trend = ((last - first) / max(first, 1)) * 100
+        else:
+            trend = 0.0
+        return {
+            "total_violations": len(records),
+            "months_tracked": len(sorted_months),
+            "monthly_data": {m: monthly[m] for m in sorted_months[-12:]},
+            "trend_pct": round(trend, 1),
+            "direction": "improving" if trend < -10 else "worsening" if trend > 10 else "stable",
+        }

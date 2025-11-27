@@ -172,3 +172,81 @@ class LoadManagementManager(BaseManager):
         """Get records modified after the given date."""
         items = self.list_unbound()
         return [r for r in items if r.get("updated_at", "") >= since_date]
+
+    def calculate_load_factor(self, load_id: str) -> dict:
+        """Calculate load factor (actual weight vs capacity) for a shipment."""
+        records = self.list_unbound()
+        record = next((r for r in records if r["id"] == load_id), None)
+        if not record:
+            raise NotFoundError(f"Load {load_id} not found")
+        actual = record.get("actual_weight", 0)
+        capacity = record.get("max_capacity", 1)
+        volume_used = record.get("volume_used", 0)
+        volume_capacity = record.get("volume_capacity", 1)
+        weight_factor = actual / max(capacity, 1) * 100
+        volume_factor = volume_used / max(volume_capacity, 1) * 100
+        effective_factor = max(weight_factor, volume_factor)
+        return {
+            "load_id": load_id,
+            "weight_factor": round(weight_factor, 1),
+            "volume_factor": round(volume_factor, 1),
+            "effective_load_factor": round(effective_factor, 1),
+            "remaining_weight": round(max(0, capacity - actual), 1),
+            "remaining_volume": round(max(0, volume_capacity - volume_used), 1),
+            "status": (
+                "overloaded"
+                if effective_factor > 100
+                else "full" if effective_factor > 95 else "optimal" if effective_factor > 70 else "underutilized"
+            ),
+        }
+
+    def consolidation_opportunities(self) -> list[dict]:
+        """Find loads that can be consolidated for better efficiency."""
+        records = self.list_unbound()
+        underutilized = [
+            r
+            for r in records
+            if r.get("actual_weight", 0) < r.get("max_capacity", 1) * 0.5 and not r.get("consolidated")
+        ]
+        opportunities = []
+        for i, load1 in enumerate(underutilized):
+            for load2 in underutilized[i + 1 :]:
+                dest1 = load1.get("destination", "")
+                dest2 = load2.get("destination", "")
+                if dest1 == dest2 and dest1:
+                    combined = load1.get("actual_weight", 0) + load2.get("actual_weight", 0)
+                    capacity = max(load1.get("max_capacity", 1), load2.get("max_capacity", 1))
+                    if combined <= capacity:
+                        savings = load2.get("shipping_cost", 0)
+                        opportunities.append(
+                            {
+                                "load_1": load1["id"],
+                                "load_2": load2["id"],
+                                "destination": dest1,
+                                "combined_weight": round(combined, 1),
+                                "capacity": capacity,
+                                "utilization": round(combined / capacity * 100, 1),
+                                "estimated_savings": round(savings, 2),
+                            }
+                        )
+        return sorted(opportunities, key=lambda x: x["estimated_savings"], reverse=True)[:10]
+
+    def weight_distribution_analysis(self) -> dict:
+        """Analyze weight distribution across all active loads."""
+        records = self.list_unbound()
+        weights = [r.get("actual_weight", 0) for r in records if r.get("actual_weight", 0) > 0]
+        if not weights:
+            return {"status": "no_data"}
+        avg = sum(weights) / len(weights)
+        variance = sum((w - avg) ** 2 for w in weights) / len(weights)
+        std = variance**0.5
+        return {
+            "total_loads": len(weights),
+            "avg_weight": round(avg, 1),
+            "min_weight": round(min(weights), 1),
+            "max_weight": round(max(weights), 1),
+            "std_deviation": round(std, 1),
+            "light_loads": sum(1 for w in weights if w < avg - std),
+            "heavy_loads": sum(1 for w in weights if w > avg + std),
+            "normal_loads": sum(1 for w in weights if avg - std <= w <= avg + std),
+        }

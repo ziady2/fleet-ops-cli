@@ -194,3 +194,94 @@ class DispatchOperationsManager(BaseManager):
         """Get records modified after the given date."""
         items = self.list_unbound()
         return [r for r in items if r.get("updated_at", "") >= since_date]
+
+    def calculate_priority_score(self, dispatch_id: str) -> dict:
+        """Calculate a dispatch priority score based on urgency, deadline, and distance."""
+        records = self.list_unbound()
+        record = next((r for r in records if r["id"] == dispatch_id), None)
+        if not record:
+            raise NotFoundError(f"Dispatch {dispatch_id} not found")
+        urgency_weights = {"critical": 100, "high": 75, "medium": 50, "low": 25}
+        urgency = record.get("urgency", "medium")
+        urgency_score = urgency_weights.get(urgency, 50)
+        distance = record.get("distance", 0)
+        distance_penalty = min(distance * 0.1, 30)
+        from datetime import datetime
+
+        deadline = record.get("deadline", "")
+        time_score: float = 50
+        if deadline:
+            try:
+                dl = datetime.fromisoformat(deadline.replace("Z", "+00:00"))
+                now = datetime.utcnow()
+                hours_left = max(0, (dl - now).total_seconds() / 3600)
+                time_score = max(0, 100 - hours_left * 2)
+            except (ValueError, AttributeError):
+                pass
+        final_score = urgency_score * 0.4 + time_score * 0.35 + (100 - distance_penalty) * 0.25
+        return {
+            "dispatch_id": dispatch_id,
+            "urgency_score": urgency_score,
+            "time_score": round(time_score, 1),
+            "distance_penalty": round(distance_penalty, 1),
+            "priority_score": round(final_score, 1),
+            "priority_rank": (
+                "critical"
+                if final_score > 80
+                else "high" if final_score > 60 else "medium" if final_score > 40 else "low"
+            ),
+        }
+
+    def driver_assignment_score(self, dispatch_id: str, driver_location_lat: float, driver_location_lon: float) -> dict:
+        """Score a driver's suitability for a dispatch based on proximity."""
+        import math
+
+        records = self.list_unbound()
+        record = next((r for r in records if r["id"] == dispatch_id), None)
+        if not record:
+            raise NotFoundError(f"Dispatch {dispatch_id} not found")
+        pickup_lat = record.get("pickup_lat", 0)
+        pickup_lon = record.get("pickup_lon", 0)
+        lat1 = math.radians(driver_location_lat)
+        lon1 = math.radians(driver_location_lon)
+        lat2 = math.radians(pickup_lat)
+        lon2 = math.radians(pickup_lon)
+        dlat = lat2 - lat1
+        dlon = lon2 - lon1
+        a = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
+        c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+        distance_km = 6371.0 * c
+        proximity_score = max(0, 100 - distance_km * 0.5)
+        return {
+            "dispatch_id": dispatch_id,
+            "distance_km": round(distance_km, 2),
+            "proximity_score": round(proximity_score, 1),
+            "eta_minutes": round(distance_km / 1.0 * 60 / 80, 0),
+            "recommended": proximity_score > 50,
+        }
+
+    def workload_balance(self) -> dict:
+        """Analyze dispatch workload balance across drivers."""
+        records = self.list_unbound()
+        driver_loads: dict[str, int] = {}
+        for r in records:
+            did = r.get("assigned_driver", "")
+            if did:
+                driver_loads[did] = driver_loads.get(did, 0) + 1
+        if not driver_loads:
+            return {"status": "no_dispatches"}
+        loads = list(driver_loads.values())
+        avg = sum(loads) / len(loads)
+        variance = sum((x - avg) ** 2 for x in loads) / len(loads)
+        std = variance**0.5
+        overloaded = {k: v for k, v in driver_loads.items() if v > avg + std}
+        underloaded = {k: v for k, v in driver_loads.items() if v < avg - std}
+        return {
+            "total_dispatches": len(records),
+            "active_drivers": len(driver_loads),
+            "avg_per_driver": round(avg, 1),
+            "std_deviation": round(std, 1),
+            "balance_score": round(max(0, 100 - std * 10), 1),
+            "overloaded_drivers": len(overloaded),
+            "underloaded_drivers": len(underloaded),
+        }

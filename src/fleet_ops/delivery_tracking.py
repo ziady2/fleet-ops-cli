@@ -201,3 +201,57 @@ class DeliveryTrackingManager(BaseManager):
         """Get records modified after the given date."""
         items = self.list_unbound()
         return [r for r in items if r.get("updated_at", "") >= since_date]
+
+    def on_time_delivery_rate(self, period_days: int = 30) -> dict:
+        """Calculate on-time delivery rate for a period."""
+        if period_days < 1:
+            raise ValidationError("Period must be at least 1 day")
+        records = self.list_unbound()
+        completed = [r for r in records if r.get("delivered")]
+        on_time = sum(1 for r in completed if r.get("on_time"))
+        late = sum(1 for r in completed if not r.get("on_time"))
+        rate = on_time / max(len(completed), 1) * 100
+        avg_delay = sum(r.get("delay_minutes", 0) for r in completed if not r.get("on_time")) / max(late, 1)
+        return {
+            "period_days": period_days,
+            "total_deliveries": len(completed),
+            "on_time": on_time,
+            "late": late,
+            "on_time_rate": round(rate, 1),
+            "avg_delay_minutes": round(avg_delay, 1),
+            "performance": "excellent" if rate >= 95 else "good" if rate >= 90 else "needs_improvement",
+        }
+
+    def delivery_cost_per_stop(self) -> dict:
+        """Calculate average delivery cost per stop."""
+        records = self.list_unbound()
+        total_cost = sum(r.get("delivery_cost", 0) for r in records)
+        total_stops = sum(r.get("stop_count", 1) for r in records)
+        total_miles = sum(r.get("route_miles", 0) for r in records)
+        return {
+            "total_deliveries": len(records),
+            "total_cost": round(total_cost, 2),
+            "total_stops": total_stops,
+            "cost_per_stop": round(total_cost / max(total_stops, 1), 2),
+            "cost_per_mile": round(total_cost / max(total_miles, 1), 2),
+            "avg_stops_per_route": round(total_stops / max(len(records), 1), 1),
+        }
+
+    def failed_delivery_analysis(self) -> dict:
+        """Analyze failed delivery attempts and their reasons."""
+        records = self.list_unbound()
+        failed = [r for r in records if r.get("failed")]
+        reasons: dict[str, int] = {}
+        for r in failed:
+            reason = r.get("failure_reason", "unknown")
+            reasons[reason] = reasons.get(reason, 0) + 1
+        reattempt_success = sum(1 for r in failed if r.get("reattempted") and r.get("delivered"))
+        return {
+            "total_deliveries": len(records),
+            "failed_count": len(failed),
+            "failure_rate": round(len(failed) / max(len(records), 1) * 100, 2),
+            "reasons": dict(sorted(reasons.items(), key=lambda x: x[1], reverse=True)),
+            "reattempted": sum(1 for r in failed if r.get("reattempted")),
+            "reattempt_success": reattempt_success,
+            "top_reason": max(reasons, key=lambda k: reasons[k]) if reasons else "none",
+        }

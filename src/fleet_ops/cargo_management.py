@@ -189,3 +189,79 @@ class CargoManagementManager(BaseManager):
         """Get records modified after the given date."""
         items = self.list_unbound()
         return [r for r in items if r.get("updated_at", "") >= since_date]
+
+    def weight_volume_ratio(self, cargo_id: str) -> dict:
+        """Calculate weight-to-volume ratio for density classification."""
+        records = self.list_unbound()
+        record = next((r for r in records if r["id"] == cargo_id), None)
+        if not record:
+            raise NotFoundError(f"Cargo {cargo_id} not found")
+        weight = record.get("weight_kg", 0)
+        volume = record.get("volume_cbm", 0)
+        if volume <= 0:
+            return {"cargo_id": cargo_id, "status": "no_volume_data"}
+        density = weight / volume
+        dim_weight = volume * 167
+        chargeable_weight = max(weight, dim_weight)
+        return {
+            "cargo_id": cargo_id,
+            "actual_weight_kg": round(weight, 2),
+            "volume_cbm": round(volume, 3),
+            "density_kg_cbm": round(density, 2),
+            "dimensional_weight_kg": round(dim_weight, 2),
+            "chargeable_weight_kg": round(chargeable_weight, 2),
+            "classification": "heavy" if density > 300 else "medium" if density > 150 else "light",
+        }
+
+    def hazmat_compliance_check(self, cargo_id: str) -> dict:
+        """Check hazardous materials compliance requirements."""
+        records = self.list_unbound()
+        record = next((r for r in records if r["id"] == cargo_id), None)
+        if not record:
+            raise NotFoundError(f"Cargo {cargo_id} not found")
+        hazmat_class = record.get("hazmat_class", "")
+        requirements = {
+            "placards": bool(hazmat_class),
+            "shipping_papers": bool(hazmat_class),
+            "emergency_info": bool(hazmat_class),
+            "driver_certification": hazmat_class in ("1", "2", "3", "4", "5", "6", "7", "8", "9"),
+            "special_packaging": hazmat_class in ("1", "7"),
+        }
+        met = record.get("compliance_items", [])
+        met_set = set(met)
+        gaps = [k for k, v in requirements.items() if v and k not in met_set]
+        return {
+            "cargo_id": cargo_id,
+            "hazmat_class": hazmat_class or "none",
+            "is_hazmat": bool(hazmat_class),
+            "requirements": {k: v for k, v in requirements.items() if v},
+            "gaps": gaps,
+            "compliant": len(gaps) == 0,
+        }
+
+    def stacking_calculation(self, cargo_id: str, max_stack_weight: float = 2000.0) -> dict:
+        """Calculate safe stacking limits based on weight and dimensions."""
+        if max_stack_weight <= 0:
+            raise ValidationError("Max stack weight must be positive")
+        records = self.list_unbound()
+        record = next((r for r in records if r["id"] == cargo_id), None)
+        if not record:
+            raise NotFoundError(f"Cargo {cargo_id} not found")
+        unit_weight = record.get("weight_kg", 0)
+        height = record.get("height_cm", 0)
+        stackable = record.get("stackable", True)
+        if not stackable or unit_weight <= 0:
+            return {"cargo_id": cargo_id, "stackable": False, "max_layers": 1}
+        max_layers = int(max_stack_weight / unit_weight) if unit_weight > 0 else 1
+        max_height_layers = int(240 / max(height, 1)) if height > 0 else 1
+        safe_layers = min(max_layers, max_height_layers)
+        return {
+            "cargo_id": cargo_id,
+            "stackable": True,
+            "unit_weight_kg": round(unit_weight, 2),
+            "unit_height_cm": round(height, 1),
+            "max_layers_by_weight": max_layers,
+            "max_layers_by_height": max_height_layers,
+            "safe_max_layers": safe_layers,
+            "total_stack_weight": round(safe_layers * unit_weight, 2),
+        }

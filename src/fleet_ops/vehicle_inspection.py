@@ -183,3 +183,66 @@ class VehicleInspectionManager(BaseManager):
         """Get records modified after the given date."""
         items = self.list_unbound()
         return [r for r in items if r.get("updated_at", "") >= since_date]
+
+    def inspection_pass_rate(self) -> dict:
+        """Calculate inspection pass rates by category."""
+        records = self.list_unbound()
+        passed = sum(1 for r in records if r.get("passed"))
+        failed = sum(1 for r in records if not r.get("passed"))
+        by_category: dict[str, dict] = {}
+        for r in records:
+            cat = r.get("category", "general")
+            if cat not in by_category:
+                by_category[cat] = {"passed": 0, "failed": 0}
+            if r.get("passed"):
+                by_category[cat]["passed"] += 1
+            else:
+                by_category[cat]["failed"] += 1
+        return {
+            "total_inspections": len(records),
+            "passed": passed,
+            "failed": failed,
+            "pass_rate": round(passed / max(len(records), 1) * 100, 1),
+            "by_category": {
+                k: {"pass_rate": round(v["passed"] / max(v["passed"] + v["failed"], 1) * 100, 1)}
+                for k, v in by_category.items()
+            },
+        }
+
+    def defect_frequency_analysis(self) -> dict:
+        """Analyze most common inspection defects."""
+        records = self.list_unbound()
+        defects: dict[str, int] = {}
+        for r in records:
+            for defect in r.get("defects", []):
+                defects[defect] = defects.get(defect, 0) + 1
+        sorted_defects = sorted(defects.items(), key=lambda x: x[1], reverse=True)
+        total_defects = sum(defects.values())
+        return {
+            "total_inspections": len(records),
+            "total_defects": total_defects,
+            "avg_defects_per_inspection": round(total_defects / max(len(records), 1), 2),
+            "top_defects": [
+                {"defect": k, "count": v, "pct": round(v / max(total_defects, 1) * 100, 1)}
+                for k, v in sorted_defects[:10]
+            ],
+        }
+
+    def out_of_service_rate(self) -> dict:
+        """Calculate out-of-service rates from inspection results."""
+        records = self.list_unbound()
+        oos_count = sum(1 for r in records if r.get("out_of_service"))
+        total = len(records)
+        oos_reasons: dict[str, int] = {}
+        for r in records:
+            if r.get("out_of_service"):
+                reason = r.get("oos_reason", "unspecified")
+                oos_reasons[reason] = oos_reasons.get(reason, 0) + 1
+        return {
+            "total_inspections": total,
+            "out_of_service": oos_count,
+            "oos_rate": round(oos_count / max(total, 1) * 100, 2),
+            "national_avg_oos_rate": 20.7,
+            "above_average": oos_count / max(total, 1) * 100 > 20.7,
+            "oos_reasons": dict(sorted(oos_reasons.items(), key=lambda x: x[1], reverse=True)),
+        }

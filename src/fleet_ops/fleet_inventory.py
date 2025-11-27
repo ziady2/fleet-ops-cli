@@ -194,3 +194,66 @@ class FleetInventoryManager(BaseManager):
         """Get records modified after the given date."""
         items = self.list_unbound()
         return [r for r in items if r.get("updated_at", "") >= since_date]
+
+    def asset_valuation(self) -> dict:
+        """Calculate total fleet asset valuation with depreciation."""
+        records = self.list_unbound()
+        total_purchase = sum(r.get("purchase_price", 0) for r in records)
+        total_current = 0.0
+        for r in records:
+            purchase = r.get("purchase_price", 0)
+            age = r.get("age_years", 0)
+            rate = r.get("depreciation_rate", 0.15)
+            current = purchase * ((1 - rate) ** age)
+            total_current += current
+        return {
+            "total_assets": len(records),
+            "total_purchase_value": round(total_purchase, 2),
+            "total_current_value": round(total_current, 2),
+            "total_depreciation": round(total_purchase - total_current, 2),
+            "avg_asset_age": round(sum(r.get("age_years", 0) for r in records) / max(len(records), 1), 1),
+            "avg_current_value": round(total_current / max(len(records), 1), 2),
+        }
+
+    def replacement_schedule(self, max_age_years: int = 10, max_mileage: float = 500000) -> list[dict]:
+        """Identify vehicles due for replacement based on age and mileage."""
+        if max_age_years <= 0:
+            raise ValidationError("Max age must be positive")
+        records = self.list_unbound()
+        due = []
+        for r in records:
+            age = r.get("age_years", 0)
+            mileage = r.get("mileage", 0)
+            age_pct = age / max_age_years * 100
+            mileage_pct = mileage / max_mileage * 100
+            urgency = max(age_pct, mileage_pct)
+            if urgency >= 80:
+                due.append(
+                    {
+                        "id": r["id"],
+                        "age_years": age,
+                        "mileage": mileage,
+                        "age_pct": round(age_pct, 1),
+                        "mileage_pct": round(mileage_pct, 1),
+                        "urgency_score": round(urgency, 1),
+                        "priority": "immediate" if urgency >= 100 else "soon",
+                    }
+                )
+        return sorted(due, key=lambda x: x["urgency_score"], reverse=True)
+
+    def utilization_report(self) -> dict:
+        """Report on fleet inventory utilization rates."""
+        records = self.list_unbound()
+        active = sum(1 for r in records if r.get("status") == "active")
+        idle = sum(1 for r in records if r.get("status") == "idle")
+        maintenance = sum(1 for r in records if r.get("status") == "maintenance")
+        retired = sum(1 for r in records if r.get("status") == "retired")
+        return {
+            "total_fleet": len(records),
+            "active": active,
+            "idle": idle,
+            "in_maintenance": maintenance,
+            "retired": retired,
+            "utilization_rate": round(active / max(len(records), 1) * 100, 1),
+            "idle_cost_estimate": round(idle * 150 * 30, 2),
+        }

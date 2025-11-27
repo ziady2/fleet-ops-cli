@@ -192,3 +192,79 @@ class TelematicsManager(BaseManager):
         """Get records modified after the given date."""
         items = self.list_unbound()
         return [r for r in items if r.get("updated_at", "") >= since_date]
+
+    def harsh_event_analysis(self, vehicle_id: str) -> dict:
+        """Analyze harsh driving events (braking, acceleration, cornering)."""
+        records = self.list_unbound()
+        vehicle_records = [r for r in records if r.get("vehicle_id") == vehicle_id]
+        events = {"harsh_brake": 0, "harsh_accel": 0, "harsh_corner": 0, "over_speed": 0}
+        for r in vehicle_records:
+            for event_type in events:
+                events[event_type] += r.get(event_type, 0)
+        total_events = sum(events.values())
+        total_miles = sum(r.get("miles_driven", 0) for r in vehicle_records)
+        events_per_100mi = total_events / max(total_miles, 1) * 100
+        return {
+            "vehicle_id": vehicle_id,
+            "total_records": len(vehicle_records),
+            "total_harsh_events": total_events,
+            "events_per_100_miles": round(events_per_100mi, 2),
+            "breakdown": events,
+            "driver_score": round(max(0, 100 - events_per_100mi * 5), 1),
+            "risk_level": "high" if events_per_100mi > 10 else "medium" if events_per_100mi > 5 else "low",
+        }
+
+    def engine_health_indicator(self, vehicle_id: str) -> dict:
+        """Assess engine health based on telematics data."""
+        records = self.list_unbound()
+        vehicle_records = [r for r in records if r.get("vehicle_id") == vehicle_id]
+        if not vehicle_records:
+            return {"vehicle_id": vehicle_id, "status": "no_data"}
+        dtc_count = sum(r.get("dtc_count", 0) for r in vehicle_records)
+        avg_coolant_temp = sum(r.get("coolant_temp_f", 200) for r in vehicle_records) / len(vehicle_records)
+        avg_oil_pressure = sum(r.get("oil_pressure_psi", 40) for r in vehicle_records) / len(vehicle_records)
+        avg_rpm = sum(r.get("avg_rpm", 1500) for r in vehicle_records) / len(vehicle_records)
+        health_score = 100
+        if dtc_count > 0:
+            health_score -= min(dtc_count * 10, 40)
+        if avg_coolant_temp > 230:
+            health_score -= 20
+        if avg_oil_pressure < 25:
+            health_score -= 20
+        if avg_rpm > 2500:
+            health_score -= 10
+        return {
+            "vehicle_id": vehicle_id,
+            "health_score": round(max(0, health_score), 1),
+            "dtc_count": dtc_count,
+            "avg_coolant_temp": round(avg_coolant_temp, 1),
+            "avg_oil_pressure": round(avg_oil_pressure, 1),
+            "avg_rpm": round(avg_rpm, 0),
+            "maintenance_recommended": health_score < 60,
+            "condition": "good" if health_score >= 80 else "fair" if health_score >= 50 else "poor",
+        }
+
+    def fuel_efficiency_by_speed(self, vehicle_id: str) -> dict:
+        """Analyze how speed affects fuel efficiency."""
+        records = self.list_unbound()
+        vehicle_records = [r for r in records if r.get("vehicle_id") == vehicle_id]
+        speed_buckets: dict[str, dict] = {}
+        for r in vehicle_records:
+            speed = r.get("avg_speed", 0)
+            mpg = r.get("fuel_efficiency", 0)
+            if speed > 0 and mpg > 0:
+                bucket = f"{int(speed // 10) * 10}-{int(speed // 10) * 10 + 9}"
+                if bucket not in speed_buckets:
+                    speed_buckets[bucket] = {"total_mpg": 0.0, "count": 0}
+                speed_buckets[bucket]["total_mpg"] += mpg
+                speed_buckets[bucket]["count"] += 1
+        result = {}
+        for bucket, data in sorted(speed_buckets.items()):
+            result[bucket] = round(data["total_mpg"] / data["count"], 2)
+        optimal = max(result.items(), key=lambda x: x[1]) if result else ("unknown", 0)
+        return {
+            "vehicle_id": vehicle_id,
+            "speed_vs_mpg": result,
+            "optimal_speed_range": optimal[0],
+            "best_mpg": optimal[1],
+        }

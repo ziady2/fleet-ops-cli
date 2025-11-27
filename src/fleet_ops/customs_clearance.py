@@ -177,3 +177,61 @@ class CustomsClearanceManager(BaseManager):
         """Get records modified after the given date."""
         items = self.list_unbound()
         return [r for r in items if r.get("updated_at", "") >= since_date]
+
+    def calculate_duties(self, shipment_id: str, duty_rate: float = 0.05) -> dict:
+        """Calculate import duties based on declared value and HS code rate."""
+        if duty_rate < 0 or duty_rate > 1:
+            raise ValidationError("Duty rate must be between 0 and 1")
+        records = self.list_unbound()
+        record = next((r for r in records if r["id"] == shipment_id), None)
+        if not record:
+            raise NotFoundError(f"Shipment {shipment_id} not found")
+        declared_value = record.get("declared_value", 0)
+        duty = declared_value * duty_rate
+        processing_fee = max(25.0, declared_value * 0.003464)
+        merchandise_fee = min(declared_value * 0.00125, 538.40)
+        total = duty + processing_fee + merchandise_fee
+        return {
+            "shipment_id": shipment_id,
+            "declared_value": round(declared_value, 2),
+            "duty_rate": duty_rate,
+            "duty_amount": round(duty, 2),
+            "processing_fee": round(processing_fee, 2),
+            "merchandise_fee": round(merchandise_fee, 2),
+            "total_charges": round(total, 2),
+            "effective_rate": round(total / max(declared_value, 1) * 100, 2),
+        }
+
+    def clearance_time_estimate(self, shipment_type: str, documentation_complete: bool) -> dict:
+        """Estimate customs clearance processing time."""
+        base_times = {"standard": 48, "expedited": 24, "express": 8, "priority": 4}
+        if shipment_type not in base_times:
+            raise ValidationError(f"Unknown shipment type: {shipment_type}")
+        base = base_times[shipment_type]
+        if not documentation_complete:
+            base += 72
+        inspection_risk = 0.15
+        avg_inspection_hours = 24
+        expected = base + inspection_risk * avg_inspection_hours
+        return {
+            "shipment_type": shipment_type,
+            "documentation_complete": documentation_complete,
+            "base_hours": base,
+            "inspection_probability": round(inspection_risk * 100, 1),
+            "expected_hours": round(expected, 1),
+            "expected_days": round(expected / 24, 1),
+            "best_case_hours": base,
+            "worst_case_hours": base + avg_inspection_hours,
+        }
+
+    def trade_compliance_check(self, country_of_origin: str, restricted_countries: list[str]) -> dict:
+        """Check if the country of origin has trade restrictions."""
+        if len(country_of_origin) > 50:
+            raise ValidationError("country_of_origin too long (max 50)")
+        is_restricted = country_of_origin in restricted_countries
+        return {
+            "country_of_origin": country_of_origin,
+            "restricted": is_restricted,
+            "action_required": "deny" if is_restricted else "proceed",
+            "restricted_countries_checked": len(restricted_countries),
+        }

@@ -186,3 +186,79 @@ class PermitManagementManager(BaseManager):
         """Get records modified after the given date."""
         items = self.list_unbound()
         return [r for r in items if r.get("updated_at", "") >= since_date]
+
+    def permit_renewal_forecast(self, days_ahead: int = 90) -> dict:
+        """Forecast permit renewals needed within the next N days."""
+        if days_ahead < 0:
+            raise ValidationError("days_ahead cannot be negative")
+        from datetime import datetime, timedelta
+
+        cutoff = (datetime.utcnow() + timedelta(days=days_ahead)).isoformat()
+        now = datetime.utcnow().isoformat()
+        permits = self.list_unbound()
+        upcoming = []
+        for p in permits:
+            exp = p.get("expiry_date", "")
+            if exp and exp <= cutoff and not p.get("renewed"):
+                try:
+                    exp_dt = datetime.fromisoformat(exp.replace("Z", "+00:00"))
+                    days_left = max(0, (exp_dt - datetime.utcnow()).days)
+                except (ValueError, AttributeError):
+                    days_left = 0
+                renewal_fee = p.get("renewal_fee", 0)
+                upcoming.append(
+                    {
+                        "permit_id": p["id"],
+                        "permit_type": p.get("permit_type", ""),
+                        "expiry_date": exp,
+                        "days_until_expiry": days_left,
+                        "renewal_fee": round(renewal_fee, 2),
+                        "expired": exp < now,
+                        "urgency": "expired" if exp < now else "critical" if days_left < 15 else "upcoming",
+                    }
+                )
+        total_fees = sum(u["renewal_fee"] for u in upcoming)
+        return {
+            "renewals_needed": len(upcoming),
+            "total_renewal_cost": round(total_fees, 2),
+            "permits": sorted(upcoming, key=lambda x: x["days_until_expiry"]),
+        }
+
+    def compliance_coverage(self) -> dict:
+        """Analyze permit compliance coverage across the fleet."""
+        permits = self.list_unbound()
+        from datetime import datetime
+
+        now = datetime.utcnow().isoformat()
+        active = [p for p in permits if p.get("expiry_date", "") >= now]
+        expired = [p for p in permits if p.get("expiry_date", "") < now]
+        by_type: dict[str, int] = {}
+        for p in active:
+            pt = p.get("permit_type", "other")
+            by_type[pt] = by_type.get(pt, 0) + 1
+        return {
+            "total_permits": len(permits),
+            "active_permits": len(active),
+            "expired_permits": len(expired),
+            "coverage_pct": round(len(active) / max(len(permits), 1) * 100, 1),
+            "by_type": by_type,
+            "compliance_status": "compliant" if not expired else "non_compliant",
+        }
+
+    def permit_cost_summary(self) -> dict:
+        """Summarize permit costs across the fleet."""
+        permits = self.list_unbound()
+        total_cost = sum(p.get("cost", 0) for p in permits)
+        total_renewal = sum(p.get("renewal_fee", 0) for p in permits)
+        by_type: dict[str, float] = {}
+        for p in permits:
+            pt = p.get("permit_type", "other")
+            by_type[pt] = by_type.get(pt, 0) + p.get("cost", 0)
+        return {
+            "total_permits": len(permits),
+            "total_initial_cost": round(total_cost, 2),
+            "total_renewal_fees": round(total_renewal, 2),
+            "annual_permit_budget": round(total_cost + total_renewal, 2),
+            "avg_permit_cost": round(total_cost / max(len(permits), 1), 2),
+            "by_type": {k: round(v, 2) for k, v in sorted(by_type.items(), key=lambda x: x[1], reverse=True)},
+        }

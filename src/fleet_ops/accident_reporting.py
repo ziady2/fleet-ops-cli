@@ -184,3 +184,73 @@ class AccidentReportingManager(BaseManager):
         """Get records modified after the given date."""
         items = self.list_unbound()
         return [r for r in items if r.get("updated_at", "") >= since_date]
+
+    def incident_severity_analysis(self) -> dict:
+        """Analyze incident severity distribution and costs."""
+        records = self.list_unbound()
+        severity_costs: dict[str, dict] = {}
+        for r in records:
+            sev = r.get("severity", "minor")
+            if sev not in severity_costs:
+                severity_costs[sev] = {"count": 0, "total_cost": 0.0, "injuries": 0}
+            severity_costs[sev]["count"] += 1
+            severity_costs[sev]["total_cost"] += r.get("damage_cost", 0)
+            severity_costs[sev]["injuries"] += r.get("injury_count", 0)
+        total_cost = sum(d["total_cost"] for d in severity_costs.values())
+        total_incidents = sum(d["count"] for d in severity_costs.values())
+        return {
+            "total_incidents": total_incidents,
+            "total_cost": round(total_cost, 2),
+            "avg_cost_per_incident": round(total_cost / max(total_incidents, 1), 2),
+            "by_severity": {
+                k: {"count": v["count"], "cost": round(v["total_cost"], 2), "injuries": v["injuries"]}
+                for k, v in severity_costs.items()
+            },
+            "total_injuries": sum(d["injuries"] for d in severity_costs.values()),
+        }
+
+    def driver_incident_rate(self) -> dict:
+        """Calculate incident rates per driver."""
+        records = self.list_unbound()
+        driver_incidents: dict[str, int] = {}
+        for r in records:
+            did = r.get("driver_id", "")
+            driver_incidents[did] = driver_incidents.get(did, 0) + 1
+        counts = list(driver_incidents.values())
+        avg = sum(counts) / max(len(counts), 1) if counts else 0
+        repeat_offenders = {k: v for k, v in driver_incidents.items() if v >= 3}
+        return {
+            "total_drivers_involved": len(driver_incidents),
+            "total_incidents": len(records),
+            "avg_per_driver": round(avg, 2),
+            "max_per_driver": max(counts) if counts else 0,
+            "repeat_offenders": len(repeat_offenders),
+            "repeat_offender_pct": round(len(repeat_offenders) / max(len(driver_incidents), 1) * 100, 1),
+        }
+
+    def calculate_insurance_impact(self, incident_id: str, base_premium: float = 5000.0) -> dict:
+        """Estimate impact of an incident on insurance premiums."""
+        if base_premium <= 0:
+            raise ValidationError("Base premium must be positive")
+        records = self.list_unbound()
+        incident = next((r for r in records if r["id"] == incident_id), None)
+        if not incident:
+            raise NotFoundError(f"Incident {incident_id} not found")
+        severity_multipliers = {"minor": 1.05, "moderate": 1.15, "major": 1.30, "critical": 1.50}
+        severity = incident.get("severity", "minor")
+        multiplier = severity_multipliers.get(severity, 1.05)
+        at_fault = incident.get("at_fault", False)
+        if at_fault:
+            multiplier *= 1.2
+        new_premium = base_premium * multiplier
+        increase = new_premium - base_premium
+        return {
+            "incident_id": incident_id,
+            "severity": severity,
+            "at_fault": at_fault,
+            "base_premium": round(base_premium, 2),
+            "estimated_new_premium": round(new_premium, 2),
+            "annual_increase": round(increase, 2),
+            "increase_pct": round((multiplier - 1) * 100, 1),
+            "surcharge_duration_years": 3 if at_fault else 1,
+        }

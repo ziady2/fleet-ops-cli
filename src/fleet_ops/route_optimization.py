@@ -177,3 +177,95 @@ class RouteOptimizationManager(BaseManager):
         """Get records modified after the given date."""
         items = self.list_unbound()
         return [r for r in items if r.get("updated_at", "") >= since_date]
+
+    def optimize_stops_order(self, route_id: str) -> dict:
+        """Optimize stop order using nearest-neighbor heuristic."""
+        import math
+
+        routes = self.list_unbound()
+        route = next((r for r in routes if r["id"] == route_id), None)
+        if not route:
+            raise NotFoundError(f"Route {route_id} not found")
+        stops = route.get("stops", [])
+        if len(stops) < 2:
+            return {"route_id": route_id, "status": "too_few_stops"}
+        unvisited = list(range(len(stops)))
+        current = 0
+        order = [current]
+        unvisited.remove(current)
+        total_distance = 0.0
+        while unvisited:
+            nearest = min(
+                unvisited,
+                key=lambda i: math.hypot(
+                    stops[i].get("lat", 0) - stops[current].get("lat", 0),
+                    stops[i].get("lon", 0) - stops[current].get("lon", 0),
+                ),
+            )
+            dist = (
+                math.hypot(
+                    stops[nearest].get("lat", 0) - stops[current].get("lat", 0),
+                    stops[nearest].get("lon", 0) - stops[current].get("lon", 0),
+                )
+                * 111
+            )
+            total_distance += dist
+            current = nearest
+            order.append(current)
+            unvisited.remove(current)
+        original_distance = sum(
+            math.hypot(
+                stops[i + 1].get("lat", 0) - stops[i].get("lat", 0),
+                stops[i + 1].get("lon", 0) - stops[i].get("lon", 0),
+            )
+            * 111
+            for i in range(len(stops) - 1)
+        )
+        savings = max(0, original_distance - total_distance)
+        return {
+            "route_id": route_id,
+            "stop_count": len(stops),
+            "optimized_order": order,
+            "original_distance_km": round(original_distance, 2),
+            "optimized_distance_km": round(total_distance, 2),
+            "savings_km": round(savings, 2),
+            "improvement_pct": round(savings / max(original_distance, 1) * 100, 1),
+        }
+
+    def deadhead_analysis(self) -> dict:
+        """Analyze deadhead (empty) miles across routes."""
+        records = self.list_unbound()
+        total_miles = sum(r.get("total_miles", 0) for r in records)
+        loaded_miles = sum(r.get("loaded_miles", 0) for r in records)
+        deadhead = total_miles - loaded_miles
+        return {
+            "total_routes": len(records),
+            "total_miles": round(total_miles, 1),
+            "loaded_miles": round(loaded_miles, 1),
+            "deadhead_miles": round(max(0, deadhead), 1),
+            "deadhead_pct": round(max(0, deadhead) / max(total_miles, 1) * 100, 1),
+            "efficiency_target": "met" if deadhead / max(total_miles, 1) < 0.15 else "not_met",
+        }
+
+    def fuel_savings_potential(
+        self, current_mpg: float = 6.0, target_mpg: float = 7.0, fuel_price: float = 3.80
+    ) -> dict:
+        """Calculate potential fuel savings from route optimization."""
+        if current_mpg <= 0 or target_mpg <= 0:
+            raise ValidationError("MPG values must be positive")
+        records = self.list_unbound()
+        total_miles = sum(r.get("total_miles", 0) for r in records)
+        current_gallons = total_miles / current_mpg
+        target_gallons = total_miles / target_mpg
+        savings_gallons = current_gallons - target_gallons
+        savings_cost = savings_gallons * fuel_price
+        return {
+            "total_miles": round(total_miles, 1),
+            "current_mpg": current_mpg,
+            "target_mpg": target_mpg,
+            "current_gallons": round(current_gallons, 1),
+            "target_gallons": round(target_gallons, 1),
+            "savings_gallons": round(savings_gallons, 1),
+            "savings_cost": round(savings_cost, 2),
+            "annual_savings_estimate": round(savings_cost * 12, 2),
+        }

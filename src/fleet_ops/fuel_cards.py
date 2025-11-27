@@ -174,3 +174,84 @@ class FuelCardsManager(BaseManager):
         """Get records modified after the given date."""
         items = self.list_unbound()
         return [r for r in items if r.get("updated_at", "") >= since_date]
+
+    def fraud_detection(self, card_id: str) -> dict:
+        """Detect potential fraudulent fuel card transactions."""
+        if len(card_id) > 50:
+            raise ValidationError("card_id too long (max 50)")
+        records = self.list_unbound()
+        card_records = [r for r in records if r.get("card_id") == card_id]
+        if len(card_records) < 3:
+            return {"card_id": card_id, "status": "insufficient_data"}
+        amounts = [r.get("amount", 0) for r in card_records]
+        avg = sum(amounts) / len(amounts)
+        variance = sum((a - avg) ** 2 for a in amounts) / len(amounts)
+        std = variance**0.5
+        suspicious = []
+        for r in card_records:
+            amt = r.get("amount", 0)
+            if amt > avg + 3 * std or amt > 500:
+                suspicious.append(
+                    {
+                        "transaction_id": r["id"],
+                        "amount": round(amt, 2),
+                        "deviations": round((amt - avg) / max(std, 1), 2),
+                        "flag": "high_amount" if amt > 500 else "statistical_outlier",
+                    }
+                )
+        weekend_txns = sum(1 for r in card_records if r.get("day_of_week", "") in ("Saturday", "Sunday"))
+        return {
+            "card_id": card_id,
+            "total_transactions": len(card_records),
+            "avg_amount": round(avg, 2),
+            "suspicious_count": len(suspicious),
+            "suspicious_transactions": suspicious[:5],
+            "weekend_transactions": weekend_txns,
+            "risk_score": round(min(100, len(suspicious) * 20 + weekend_txns * 5), 1),
+        }
+
+    def spending_by_driver(self) -> dict:
+        """Analyze fuel card spending per driver."""
+        records = self.list_unbound()
+        driver_spend: dict[str, dict] = {}
+        for r in records:
+            did = r.get("driver_id", "")
+            if did not in driver_spend:
+                driver_spend[did] = {"total": 0.0, "transactions": 0, "gallons": 0.0}
+            driver_spend[did]["total"] += r.get("amount", 0)
+            driver_spend[did]["transactions"] += 1
+            driver_spend[did]["gallons"] += r.get("gallons", 0)
+        sorted_drivers = sorted(driver_spend.items(), key=lambda x: x[1]["total"], reverse=True)
+        total = sum(d["total"] for d in driver_spend.values())
+        return {
+            "total_drivers": len(driver_spend),
+            "total_spend": round(total, 2),
+            "avg_per_driver": round(total / max(len(driver_spend), 1), 2),
+            "top_spenders": [
+                {
+                    "driver_id": k,
+                    "total": round(v["total"], 2),
+                    "transactions": v["transactions"],
+                    "avg_per_txn": round(v["total"] / max(v["transactions"], 1), 2),
+                }
+                for k, v in sorted_drivers[:5]
+            ],
+        }
+
+    def card_utilization_report(self) -> dict:
+        """Report on fuel card utilization and activity."""
+        records = self.list_unbound()
+        cards: dict[str, int] = {}
+        for r in records:
+            cid = r.get("card_id", "")
+            cards[cid] = cards.get(cid, 0) + 1
+        active = sum(1 for c in cards.values() if c > 0)
+        inactive = len(cards) - active
+        return {
+            "total_cards": len(cards),
+            "active_cards": active,
+            "inactive_cards": inactive,
+            "utilization_rate": round(active / max(len(cards), 1) * 100, 1),
+            "total_transactions": len(records),
+            "avg_txns_per_card": round(len(records) / max(len(cards), 1), 1),
+        }

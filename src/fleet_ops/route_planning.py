@@ -201,3 +201,98 @@ class RoutePlanningManager(BaseManager):
             route["updated_at"] = current_timestamp()
         self._audit("set_toll_required", route_id, {"toll_required": toll_required})
         return route
+
+    def estimate_fuel_cost(self, route_id: str, mpg: float = 6.5, fuel_price: float = 3.80) -> dict:
+        """Estimate fuel cost for a route based on distance and vehicle efficiency."""
+        if mpg <= 0:
+            raise ValidationError("MPG must be positive")
+        if fuel_price <= 0:
+            raise ValidationError("Fuel price must be positive")
+        routes = self.list_unbound()
+        route = next((r for r in routes if r["id"] == route_id), None)
+        if not route:
+            raise NotFoundError(f"Route {route_id} not found")
+        distance_miles = route.get("distance", 0)
+        gallons_needed = distance_miles / mpg
+        total_cost = gallons_needed * fuel_price
+        return {
+            "route_id": route_id,
+            "distance_miles": round(distance_miles, 1),
+            "mpg": mpg,
+            "gallons_needed": round(gallons_needed, 2),
+            "fuel_price": fuel_price,
+            "total_fuel_cost": round(total_cost, 2),
+            "cost_per_mile": round(total_cost / max(distance_miles, 1), 4),
+        }
+
+    def calculate_eta(self, route_id: str, avg_speed: float = 55.0, stop_time_min: int = 0) -> dict:
+        """Calculate estimated time of arrival for a route."""
+        if avg_speed <= 0:
+            raise ValidationError("Average speed must be positive")
+        if stop_time_min < 0:
+            raise ValidationError("Stop time cannot be negative")
+        routes = self.list_unbound()
+        route = next((r for r in routes if r["id"] == route_id), None)
+        if not route:
+            raise NotFoundError(f"Route {route_id} not found")
+        distance = route.get("distance", 0)
+        driving_hours = distance / avg_speed
+        total_hours = driving_hours + stop_time_min / 60
+        return {
+            "route_id": route_id,
+            "distance": distance,
+            "avg_speed": avg_speed,
+            "driving_hours": round(driving_hours, 2),
+            "stop_hours": round(stop_time_min / 60, 2),
+            "total_hours": round(total_hours, 2),
+        }
+
+    def score_route_efficiency(self, route_id: str) -> dict:
+        """Score a route on efficiency factors (0-100)."""
+        routes = self.list_unbound()
+        route = next((r for r in routes if r["id"] == route_id), None)
+        if not route:
+            raise NotFoundError(f"Route {route_id} not found")
+        distance = route.get("distance", 0)
+        stops = route.get("stop_count", 0)
+        tolls = route.get("toll_cost", 0)
+        distance_score = max(0, 100 - distance * 0.05) if distance > 0 else 50
+        stop_score = max(0, 100 - stops * 10)
+        toll_score = max(0, 100 - tolls * 2)
+        overall = distance_score * 0.5 + stop_score * 0.3 + toll_score * 0.2
+        return {
+            "route_id": route_id,
+            "distance_score": round(distance_score, 1),
+            "stop_score": round(stop_score, 1),
+            "toll_score": round(toll_score, 1),
+            "overall_efficiency": round(overall, 1),
+            "grade": "A" if overall >= 80 else "B" if overall >= 60 else "C" if overall >= 40 else "D",
+        }
+
+    def compare_routes(self, route_ids: list[str]) -> dict:
+        """Compare multiple routes on cost, time, and distance."""
+        if len(route_ids) < 2:
+            raise ValidationError("Need at least 2 routes to compare")
+        routes = self.list_unbound()
+        comparisons = []
+        for rid in route_ids:
+            route = next((r for r in routes if r["id"] == rid), None)
+            if route:
+                comparisons.append(
+                    {
+                        "id": rid,
+                        "distance": route.get("distance", 0),
+                        "toll_cost": route.get("toll_cost", 0),
+                        "stop_count": route.get("stop_count", 0),
+                    }
+                )
+        if not comparisons:
+            return {"error": "No routes found"}
+        best_distance = min(comparisons, key=lambda x: x["distance"])
+        best_cost = min(comparisons, key=lambda x: x["toll_cost"])
+        return {
+            "routes_compared": len(comparisons),
+            "comparisons": comparisons,
+            "shortest_route": best_distance["id"],
+            "cheapest_route": best_cost["id"],
+        }

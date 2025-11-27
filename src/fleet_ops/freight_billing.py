@@ -179,3 +179,99 @@ class FreightBillingManager(BaseManager):
         """Get records modified after the given date."""
         items = self.list_unbound()
         return [r for r in items if r.get("updated_at", "") >= since_date]
+
+    def calculate_freight_charges(
+        self, shipment_id: str, rate_per_mile: float = 2.50, fuel_surcharge_pct: float = 0.15
+    ) -> dict:
+        """Calculate total freight charges including fuel surcharge and accessorials."""
+        if rate_per_mile <= 0:
+            raise ValidationError("Rate per mile must be positive")
+        if fuel_surcharge_pct < 0:
+            raise ValidationError("Fuel surcharge cannot be negative")
+        records = self.list_unbound()
+        record = next((r for r in records if r["id"] == shipment_id), None)
+        if not record:
+            raise NotFoundError(f"Shipment {shipment_id} not found")
+        distance = record.get("distance_miles", 0)
+        weight = record.get("weight_lbs", 0)
+        linehaul = distance * rate_per_mile
+        fuel_surcharge = linehaul * fuel_surcharge_pct
+        accessorials = record.get("accessorial_charges", 0)
+        min_charge = max(weight / 1000 * 50, 150)
+        subtotal = max(linehaul + fuel_surcharge + accessorials, min_charge)
+        return {
+            "shipment_id": shipment_id,
+            "distance_miles": distance,
+            "weight_lbs": weight,
+            "linehaul": round(linehaul, 2),
+            "fuel_surcharge": round(fuel_surcharge, 2),
+            "accessorials": round(accessorials, 2),
+            "min_charge_applied": subtotal == min_charge,
+            "total_charges": round(subtotal, 2),
+            "effective_rate": round(subtotal / max(distance, 1), 2),
+        }
+
+    def invoice_aging_report(self) -> dict:
+        """Generate an aging report for unpaid freight invoices."""
+        from datetime import datetime
+
+        records = self.list_unbound()
+        unpaid = [r for r in records if not r.get("paid")]
+        buckets = {"current": 0.0, "30_days": 0.0, "60_days": 0.0, "90_plus": 0.0}
+        bucket_counts = {"current": 0, "30_days": 0, "60_days": 0, "90_plus": 0}
+        now = datetime.utcnow()
+        for inv in unpaid:
+            created = inv.get("created_at", "")
+            amount = inv.get("total_charges", 0)
+            try:
+                inv_date = datetime.fromisoformat(created.replace("Z", "+00:00"))
+                days_old = (now - inv_date).days
+            except (ValueError, AttributeError):
+                days_old = 0
+            if days_old <= 30:
+                buckets["current"] += amount
+                bucket_counts["current"] += 1
+            elif days_old <= 60:
+                buckets["30_days"] += amount
+                bucket_counts["30_days"] += 1
+            elif days_old <= 90:
+                buckets["60_days"] += amount
+                bucket_counts["60_days"] += 1
+            else:
+                buckets["90_plus"] += amount
+                bucket_counts["90_plus"] += 1
+        return {
+            "total_unpaid": len(unpaid),
+            "total_outstanding": round(sum(buckets.values()), 2),
+            "aging_amounts": {k: round(v, 2) for k, v in buckets.items()},
+            "aging_counts": bucket_counts,
+            "collection_risk": "high" if buckets["90_plus"] > 0 else "medium" if buckets["60_days"] > 0 else "low",
+        }
+
+    def revenue_by_lane(self) -> dict:
+        """Analyze revenue by shipping lane (origin-destination pair)."""
+        records = self.list_unbound()
+        lanes: dict[str, dict] = {}
+        for r in records:
+            origin = r.get("origin", "unknown")
+            dest = r.get("destination", "unknown")
+            lane_key = f"{origin} -> {dest}"
+            if lane_key not in lanes:
+                lanes[lane_key] = {"revenue": 0.0, "shipments": 0, "total_miles": 0.0}
+            lanes[lane_key]["revenue"] += r.get("total_charges", 0)
+            lanes[lane_key]["shipments"] += 1
+            lanes[lane_key]["total_miles"] += r.get("distance_miles", 0)
+        top_lanes = sorted(lanes.items(), key=lambda x: x[1]["revenue"], reverse=True)[:10]
+        return {
+            "total_lanes": len(lanes),
+            "total_revenue": round(sum(d["revenue"] for d in lanes.values()), 2),
+            "top_lanes": [
+                {
+                    "lane": k,
+                    "revenue": round(v["revenue"], 2),
+                    "shipments": v["shipments"],
+                    "avg_per_shipment": round(v["revenue"] / max(v["shipments"], 1), 2),
+                }
+                for k, v in top_lanes
+            ],
+        }

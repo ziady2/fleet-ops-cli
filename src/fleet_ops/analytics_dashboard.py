@@ -173,3 +173,71 @@ class AnalyticsDashboardManager(BaseManager):
         """Get records modified after the given date."""
         items = self.list_unbound()
         return [r for r in items if r.get("updated_at", "") >= since_date]
+
+    def fleet_utilization_rate(self, total_fleet_size: int) -> dict:
+        """Calculate fleet utilization rate and efficiency metrics."""
+        if total_fleet_size <= 0:
+            raise ValidationError("Fleet size must be positive")
+        records = self.list_unbound()
+        active_vehicles = set(r.get("vehicle_id") for r in records if r.get("active"))
+        utilization = len(active_vehicles) / total_fleet_size * 100
+        total_revenue = sum(r.get("revenue", 0) for r in records)
+        total_cost = sum(r.get("cost", 0) for r in records)
+        return {
+            "total_fleet_size": total_fleet_size,
+            "active_vehicles": len(active_vehicles),
+            "utilization_rate": round(utilization, 1),
+            "total_revenue": round(total_revenue, 2),
+            "total_cost": round(total_cost, 2),
+            "profit_margin": round((total_revenue - total_cost) / max(total_revenue, 1) * 100, 1),
+            "revenue_per_vehicle": round(total_revenue / max(len(active_vehicles), 1), 2),
+        }
+
+    def kpi_scorecard(self) -> dict:
+        """Generate a KPI scorecard for fleet operations."""
+        records = self.list_unbound()
+        total = len(records)
+        on_time = sum(1 for r in records if r.get("on_time"))
+        safety_incidents = sum(1 for r in records if r.get("safety_incident"))
+        fuel_efficiency = sum(r.get("mpg", 0) for r in records) / max(total, 1)
+        customer_rating = sum(r.get("customer_rating", 0) for r in records if r.get("customer_rating"))
+        rated_count = sum(1 for r in records if r.get("customer_rating"))
+        return {
+            "total_operations": total,
+            "on_time_delivery_pct": round(on_time / max(total, 1) * 100, 1),
+            "safety_incident_rate": round(safety_incidents / max(total, 1) * 1000, 2),
+            "avg_fuel_efficiency": round(fuel_efficiency, 2),
+            "avg_customer_rating": round(customer_rating / max(rated_count, 1), 2),
+            "overall_score": round(
+                (on_time / max(total, 1) * 40)
+                + (1 - safety_incidents / max(total, 1)) * 30
+                + fuel_efficiency / 10 * 15
+                + (customer_rating / max(rated_count, 1)) / 5 * 15,
+                1,
+            ),
+        }
+
+    def revenue_trend_analysis(self, months: int = 6) -> dict:
+        """Analyze revenue trends month over month."""
+        if months < 1 or months > 60:
+            raise ValidationError("Months must be between 1 and 60")
+        records = self.list_unbound()
+        monthly: dict[str, float] = {}
+        for r in records:
+            month = r.get("created_at", "")[:7]
+            if month:
+                monthly[month] = monthly.get(month, 0) + r.get("revenue", 0)
+        sorted_months = sorted(monthly.keys())[-months:]
+        revenues = [monthly[m] for m in sorted_months]
+        if len(revenues) >= 2:
+            growth = ((revenues[-1] - revenues[0]) / max(revenues[0], 1)) * 100
+        else:
+            growth = 0
+        return {
+            "months_analyzed": len(sorted_months),
+            "monthly_revenue": {m: round(monthly[m], 2) for m in sorted_months},
+            "total_revenue": round(sum(revenues), 2),
+            "avg_monthly": round(sum(revenues) / max(len(revenues), 1), 2),
+            "growth_pct": round(growth, 1),
+            "trend": "growing" if growth > 5 else "declining" if growth < -5 else "stable",
+        }

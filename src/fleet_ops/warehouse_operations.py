@@ -180,3 +180,64 @@ class WarehouseOperationsManager(BaseManager):
         """Get records modified after the given date."""
         items = self.list_unbound()
         return [r for r in items if r.get("updated_at", "") >= since_date]
+
+    def calculate_space_utilization(self, warehouse_id: str, total_sqft: float) -> dict:
+        """Calculate warehouse space utilization metrics."""
+        if total_sqft <= 0:
+            raise ValidationError("Total square footage must be positive")
+        records = self.list_unbound()
+        wh_records = [r for r in records if r.get("warehouse_id") == warehouse_id]
+        occupied_sqft = sum(r.get("space_used_sqft", 0) for r in wh_records)
+        utilization = occupied_sqft / total_sqft * 100
+        pallet_count = sum(r.get("pallet_count", 0) for r in wh_records)
+        return {
+            "warehouse_id": warehouse_id,
+            "total_sqft": total_sqft,
+            "occupied_sqft": round(occupied_sqft, 1),
+            "available_sqft": round(max(0, total_sqft - occupied_sqft), 1),
+            "utilization_pct": round(min(100, utilization), 1),
+            "total_pallets": pallet_count,
+            "status": (
+                "overcapacity"
+                if utilization > 100
+                else "full" if utilization > 95 else "optimal" if utilization > 70 else "underutilized"
+            ),
+        }
+
+    def pick_efficiency_rate(self, warehouse_id: str) -> dict:
+        """Calculate pick efficiency metrics for a warehouse."""
+        records = self.list_unbound()
+        wh_records = [r for r in records if r.get("warehouse_id") == warehouse_id]
+        total_picks = sum(r.get("picks_completed", 0) for r in wh_records)
+        total_errors = sum(r.get("pick_errors", 0) for r in wh_records)
+        total_hours = sum(r.get("labor_hours", 0) for r in wh_records)
+        accuracy = (total_picks - total_errors) / max(total_picks, 1) * 100
+        picks_per_hour = total_picks / max(total_hours, 1)
+        return {
+            "warehouse_id": warehouse_id,
+            "total_picks": total_picks,
+            "total_errors": total_errors,
+            "accuracy_pct": round(accuracy, 2),
+            "picks_per_hour": round(picks_per_hour, 1),
+            "labor_hours": round(total_hours, 1),
+            "efficiency_grade": "A" if accuracy >= 99.5 else "B" if accuracy >= 99 else "C" if accuracy >= 98 else "D",
+        }
+
+    def inventory_turnover(self, warehouse_id: str) -> dict:
+        """Calculate inventory turnover ratio."""
+        records = self.list_unbound()
+        wh_records = [r for r in records if r.get("warehouse_id") == warehouse_id]
+        total_cogs = sum(r.get("cost_of_goods_sold", 0) for r in wh_records)
+        avg_inventory = sum(r.get("inventory_value", 0) for r in wh_records) / max(len(wh_records), 1)
+        turnover = total_cogs / max(avg_inventory, 1)
+        days_on_hand = 365 / max(turnover, 0.01)
+        return {
+            "warehouse_id": warehouse_id,
+            "total_cogs": round(total_cogs, 2),
+            "avg_inventory_value": round(avg_inventory, 2),
+            "turnover_ratio": round(turnover, 2),
+            "days_on_hand": round(days_on_hand, 1),
+            "assessment": (
+                "excellent" if turnover > 12 else "good" if turnover > 6 else "average" if turnover > 3 else "slow"
+            ),
+        }

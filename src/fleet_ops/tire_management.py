@@ -179,3 +179,79 @@ class TireManagementManager(BaseManager):
         """Get records modified after the given date."""
         items = self.list_unbound()
         return [r for r in items if r.get("updated_at", "") >= since_date]
+
+    def tread_depth_check(self, tire_id: str, min_safe_depth: float = 4.0) -> dict:
+        """Check tire tread depth against safety minimum (in 32nds of an inch)."""
+        if min_safe_depth <= 0:
+            raise ValidationError("Minimum safe depth must be positive")
+        records = self.list_unbound()
+        record = next((r for r in records if r["id"] == tire_id), None)
+        if not record:
+            raise NotFoundError(f"Tire {tire_id} not found")
+        current_depth = record.get("tread_depth", 10.0)
+        new_depth = 10.0
+        wear_pct = (1 - current_depth / new_depth) * 100
+        miles_remaining = max(0, (current_depth - min_safe_depth) / max(new_depth - min_safe_depth, 1) * 50000)
+        return {
+            "tire_id": tire_id,
+            "current_depth": current_depth,
+            "min_safe_depth": min_safe_depth,
+            "wear_pct": round(wear_pct, 1),
+            "miles_remaining_estimate": round(miles_remaining, 0),
+            "safe": current_depth >= min_safe_depth,
+            "action": (
+                "replace"
+                if current_depth < min_safe_depth
+                else "monitor" if current_depth < min_safe_depth * 1.5 else "good"
+            ),
+        }
+
+    def rotation_schedule(self, vehicle_id: str, rotation_interval_miles: float = 7500) -> dict:
+        """Determine if tire rotation is needed based on mileage since last rotation."""
+        if rotation_interval_miles <= 0:
+            raise ValidationError("Rotation interval must be positive")
+        records = self.list_unbound()
+        vehicle_tires = [r for r in records if r.get("vehicle_id") == vehicle_id]
+        if not vehicle_tires:
+            return {"vehicle_id": vehicle_id, "status": "no_tires_found"}
+        last_rotation = max((r.get("last_rotation_mileage", 0) for r in vehicle_tires), default=0)
+        current_mileage = max((r.get("current_mileage", 0) for r in vehicle_tires), default=0)
+        miles_since = current_mileage - last_rotation
+        due = miles_since >= rotation_interval_miles
+        return {
+            "vehicle_id": vehicle_id,
+            "tire_count": len(vehicle_tires),
+            "last_rotation_mileage": last_rotation,
+            "current_mileage": current_mileage,
+            "miles_since_rotation": round(miles_since, 1),
+            "rotation_interval": rotation_interval_miles,
+            "rotation_due": due,
+            "miles_until_due": round(max(0, rotation_interval_miles - miles_since), 1),
+        }
+
+    def tire_cost_analysis(self) -> dict:
+        """Analyze tire costs across the fleet."""
+        records = self.list_unbound()
+        total_cost = sum(r.get("purchase_cost", 0) for r in records)
+        total_miles = sum(r.get("miles_on_tire", 0) for r in records)
+        brands: dict[str, dict] = {}
+        for r in records:
+            brand = r.get("brand", "unknown")
+            if brand not in brands:
+                brands[brand] = {"count": 0, "cost": 0.0, "miles": 0.0}
+            brands[brand]["count"] += 1
+            brands[brand]["cost"] += r.get("purchase_cost", 0)
+            brands[brand]["miles"] += r.get("miles_on_tire", 0)
+        brand_cpm = {}
+        for b, data in brands.items():
+            if data["miles"] > 0:
+                brand_cpm[b] = round(data["cost"] / data["miles"], 4)
+        return {
+            "total_tires": len(records),
+            "total_cost": round(total_cost, 2),
+            "total_miles": round(total_miles, 0),
+            "avg_cost_per_tire": round(total_cost / max(len(records), 1), 2),
+            "cost_per_mile": round(total_cost / max(total_miles, 1), 4),
+            "brand_cost_per_mile": brand_cpm,
+            "best_value_brand": min(brand_cpm, key=lambda k: brand_cpm[k]) if brand_cpm else None,
+        }

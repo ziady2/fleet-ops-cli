@@ -198,3 +198,107 @@ class MaintenanceSchedulingManager(BaseManager):
         """Get records modified after the given date."""
         items = self.list_unbound()
         return [r for r in items if r.get("updated_at", "") >= since_date]
+
+    def predict_next_service(self, vehicle_id: str, interval_miles: float = 5000, daily_avg_miles: float = 150) -> dict:
+        """Predict when the next service is due based on mileage patterns."""
+        if interval_miles <= 0:
+            raise ValidationError("Interval miles must be positive")
+        if daily_avg_miles <= 0:
+            raise ValidationError("Daily average miles must be positive")
+        records = self.list_unbound()
+        vehicle_records = sorted(
+            [r for r in records if r.get("vehicle_id") == vehicle_id],
+            key=lambda x: x.get("created_at", ""),
+        )
+        if not vehicle_records:
+            return {"vehicle_id": vehicle_id, "status": "no_history"}
+        last = vehicle_records[-1]
+        last_mileage = last.get("mileage_at_service", 0)
+        miles_since = daily_avg_miles * 30
+        miles_until_service = max(0, interval_miles - miles_since)
+        days_until_service = miles_until_service / max(daily_avg_miles, 1)
+        return {
+            "vehicle_id": vehicle_id,
+            "last_service_mileage": last_mileage,
+            "interval_miles": interval_miles,
+            "estimated_miles_since": round(miles_since, 1),
+            "miles_until_service": round(miles_until_service, 1),
+            "days_until_service": round(days_until_service, 0),
+            "urgency": "overdue" if miles_until_service <= 0 else "soon" if days_until_service < 7 else "scheduled",
+        }
+
+    def maintenance_cost_trend(self, vehicle_id: str) -> dict:
+        """Analyze maintenance cost trends for a vehicle over time."""
+        records = self.list_unbound()
+        vehicle_records = sorted(
+            [r for r in records if r.get("vehicle_id") == vehicle_id],
+            key=lambda x: x.get("created_at", ""),
+        )
+        if len(vehicle_records) < 2:
+            return {"vehicle_id": vehicle_id, "status": "insufficient_data"}
+        costs = [r.get("cost", 0) for r in vehicle_records]
+        total = sum(costs)
+        avg = total / len(costs)
+        first_half = costs[: len(costs) // 2]
+        second_half = costs[len(costs) // 2 :]
+        first_avg = sum(first_half) / max(len(first_half), 1)
+        second_avg = sum(second_half) / max(len(second_half), 1)
+        trend_pct = ((second_avg - first_avg) / max(first_avg, 1)) * 100
+        return {
+            "vehicle_id": vehicle_id,
+            "total_cost": round(total, 2),
+            "avg_cost": round(avg, 2),
+            "service_count": len(costs),
+            "min_cost": round(min(costs), 2),
+            "max_cost": round(max(costs), 2),
+            "trend_pct": round(trend_pct, 1),
+            "trend_direction": "increasing" if trend_pct > 10 else "decreasing" if trend_pct < -10 else "stable",
+        }
+
+    def component_life_remaining(self, record_id: str, expected_life_miles: float = 50000) -> dict:
+        """Estimate remaining useful life of a component."""
+        if expected_life_miles <= 0:
+            raise ValidationError("Expected life must be positive")
+        records = self.list_unbound()
+        record = next((r for r in records if r["id"] == record_id), None)
+        if not record:
+            raise NotFoundError(f"Record {record_id} not found")
+        installed_mileage = record.get("mileage_at_service", 0)
+        current_mileage = record.get("current_mileage", installed_mileage)
+        miles_used = current_mileage - installed_mileage
+        pct_used = (miles_used / expected_life_miles) * 100
+        remaining = max(0, expected_life_miles - miles_used)
+        return {
+            "record_id": record_id,
+            "component": record.get("service_type", "unknown"),
+            "installed_mileage": installed_mileage,
+            "current_mileage": current_mileage,
+            "miles_used": round(miles_used, 1),
+            "expected_life": expected_life_miles,
+            "remaining_miles": round(remaining, 1),
+            "pct_used": round(min(pct_used, 100), 1),
+            "condition": "replace" if pct_used >= 90 else "worn" if pct_used >= 70 else "good",
+        }
+
+    def fleet_maintenance_budget(self, monthly_budget: float) -> dict:
+        """Analyze fleet maintenance spending against budget."""
+        if monthly_budget <= 0:
+            raise ValidationError("Budget must be positive")
+        records = self.list_unbound()
+        total_spent = sum(r.get("cost", 0) for r in records)
+        by_type: dict[str, float] = {}
+        for r in records:
+            stype = r.get("service_type", "general")
+            by_type[stype] = by_type.get(stype, 0) + r.get("cost", 0)
+        months = max(len(set(r.get("created_at", "")[:7] for r in records)), 1)
+        monthly_avg = total_spent / months
+        variance = ((monthly_avg - monthly_budget) / monthly_budget) * 100
+        return {
+            "total_spent": round(total_spent, 2),
+            "months_tracked": months,
+            "monthly_avg": round(monthly_avg, 2),
+            "monthly_budget": monthly_budget,
+            "budget_variance_pct": round(variance, 1),
+            "over_budget": monthly_avg > monthly_budget,
+            "top_categories": dict(sorted(by_type.items(), key=lambda x: x[1], reverse=True)[:5]),
+        }

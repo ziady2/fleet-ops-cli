@@ -190,3 +190,74 @@ class TrainingRecordsManager(BaseManager):
         """Get records modified after the given date."""
         items = self.list_unbound()
         return [r for r in items if r.get("updated_at", "") >= since_date]
+
+    def certification_matrix(self) -> dict:
+        """Generate a certification compliance matrix across all drivers."""
+        records = self.list_unbound()
+        driver_certs: dict[str, set] = {}
+        all_cert_types: set[str] = set()
+        for r in records:
+            did = r.get("driver_id", "")
+            cert = r.get("certification_type", "")
+            if did and cert:
+                driver_certs.setdefault(did, set()).add(cert)
+                all_cert_types.add(cert)
+        fully_certified = sum(1 for certs in driver_certs.values() if certs >= all_cert_types)
+        return {
+            "total_drivers": len(driver_certs),
+            "total_cert_types": len(all_cert_types),
+            "fully_certified_drivers": fully_certified,
+            "certification_types": sorted(all_cert_types),
+            "avg_certs_per_driver": round(sum(len(c) for c in driver_certs.values()) / max(len(driver_certs), 1), 1),
+            "coverage_pct": round(fully_certified / max(len(driver_certs), 1) * 100, 1),
+        }
+
+    def training_hours_analysis(self) -> dict:
+        """Analyze training hours across the organization."""
+        records = self.list_unbound()
+        total_hours = sum(r.get("duration_hours", 0) for r in records)
+        by_type: dict[str, float] = {}
+        for r in records:
+            tt = r.get("training_type", "general")
+            by_type[tt] = by_type.get(tt, 0) + r.get("duration_hours", 0)
+        completed = sum(1 for r in records if r.get("completed"))
+        pass_rate = sum(1 for r in records if r.get("passed")) / max(len(records), 1) * 100
+        return {
+            "total_records": len(records),
+            "total_hours": round(total_hours, 1),
+            "completed": completed,
+            "completion_rate": round(completed / max(len(records), 1) * 100, 1),
+            "pass_rate": round(pass_rate, 1),
+            "hours_by_type": {k: round(v, 1) for k, v in sorted(by_type.items(), key=lambda x: x[1], reverse=True)},
+            "avg_hours_per_training": round(total_hours / max(len(records), 1), 1),
+        }
+
+    def expiring_certifications(self, days_ahead: int = 60) -> list[dict]:
+        """Find certifications expiring within N days."""
+        if days_ahead < 0:
+            raise ValidationError("days_ahead cannot be negative")
+        from datetime import datetime, timedelta
+
+        cutoff = (datetime.utcnow() + timedelta(days=days_ahead)).isoformat()
+        now = datetime.utcnow().isoformat()
+        records = self.list_unbound()
+        expiring = []
+        for r in records:
+            exp = r.get("expiry_date", "")
+            if exp and exp <= cutoff and r.get("passed"):
+                expired = exp < now
+                try:
+                    days_left = max(0, (datetime.fromisoformat(exp.replace("Z", "+00:00")) - datetime.utcnow()).days)
+                except (ValueError, AttributeError):
+                    days_left = 0
+                expiring.append(
+                    {
+                        "record_id": r["id"],
+                        "driver_id": r.get("driver_id", ""),
+                        "certification": r.get("certification_type", ""),
+                        "expiry_date": exp,
+                        "days_left": days_left,
+                        "expired": expired,
+                    }
+                )
+        return sorted(expiring, key=lambda x: x["days_left"])

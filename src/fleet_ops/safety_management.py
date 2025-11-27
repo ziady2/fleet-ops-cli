@@ -179,3 +179,79 @@ class SafetyManagementManager(BaseManager):
         """Get records modified after the given date."""
         items = self.list_unbound()
         return [r for r in items if r.get("updated_at", "") >= since_date]
+
+    def calculate_safety_score(self, driver_id: str) -> dict:
+        """Calculate a composite safety score for a driver (0-100)."""
+        records = self.list_unbound()
+        driver_records = [r for r in records if r.get("driver_id") == driver_id]
+        if not driver_records:
+            return {"driver_id": driver_id, "status": "no_data", "score": 0}
+        incidents = sum(1 for r in driver_records if r.get("incident"))
+        violations = sum(1 for r in driver_records if r.get("violation"))
+        near_misses = sum(1 for r in driver_records if r.get("near_miss"))
+        total = len(driver_records)
+        incident_rate = incidents / max(total, 1) * 100
+        violation_rate = violations / max(total, 1) * 100
+        base_score: float = 100
+        base_score -= incident_rate * 5
+        base_score -= violation_rate * 3
+        base_score -= near_misses * 2
+        score = max(0, min(100, base_score))
+        return {
+            "driver_id": driver_id,
+            "safety_score": round(score, 1),
+            "incidents": incidents,
+            "violations": violations,
+            "near_misses": near_misses,
+            "total_records": total,
+            "rating": "excellent" if score >= 90 else "good" if score >= 70 else "fair" if score >= 50 else "poor",
+        }
+
+    def fleet_safety_dashboard(self) -> dict:
+        """Generate fleet-wide safety metrics dashboard."""
+        records = self.list_unbound()
+        total_incidents = sum(1 for r in records if r.get("incident"))
+        total_violations = sum(1 for r in records if r.get("violation"))
+        drivers = set(r.get("driver_id") for r in records)
+        incident_rate_per_driver = total_incidents / max(len(drivers), 1)
+        severity_counts: dict[str, int] = {}
+        for r in records:
+            sev = r.get("severity", "low")
+            severity_counts[sev] = severity_counts.get(sev, 0) + 1
+        return {
+            "total_records": len(records),
+            "total_drivers": len(drivers),
+            "total_incidents": total_incidents,
+            "total_violations": total_violations,
+            "incident_rate_per_driver": round(incident_rate_per_driver, 2),
+            "severity_breakdown": severity_counts,
+            "fleet_safety_index": round(max(0, 100 - incident_rate_per_driver * 10), 1),
+        }
+
+    def risk_assessment(self, driver_id: str) -> dict:
+        """Perform a risk assessment for a driver based on recent history."""
+        records = self.list_unbound()
+        driver_records = [r for r in records if r.get("driver_id") == driver_id]
+        recent = driver_records[-20:] if len(driver_records) > 20 else driver_records
+        risk_factors = {
+            "speeding": sum(1 for r in recent if r.get("speeding")),
+            "hard_braking": sum(1 for r in recent if r.get("hard_braking")),
+            "fatigue": sum(1 for r in recent if r.get("fatigue_flag")),
+            "distraction": sum(1 for r in recent if r.get("distraction")),
+        }
+        total_risk = sum(risk_factors.values())
+        risk_level = (
+            "critical" if total_risk > 10 else "high" if total_risk > 5 else "moderate" if total_risk > 2 else "low"
+        )
+        return {
+            "driver_id": driver_id,
+            "records_analyzed": len(recent),
+            "risk_factors": risk_factors,
+            "total_risk_events": total_risk,
+            "risk_level": risk_level,
+            "recommended_action": (
+                "mandatory_retraining"
+                if risk_level == "critical"
+                else "coaching" if risk_level == "high" else "monitoring" if risk_level == "moderate" else "none"
+            ),
+        }

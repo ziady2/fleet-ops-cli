@@ -183,3 +183,91 @@ class CostAnalysisManager(BaseManager):
         """Get records modified after the given date."""
         items = self.list_unbound()
         return [r for r in items if r.get("updated_at", "") >= since_date]
+
+    def total_cost_of_ownership(self, vehicle_id: str, purchase_price: float, years_owned: float) -> dict:
+        """Calculate total cost of ownership for a vehicle."""
+        if purchase_price <= 0:
+            raise ValidationError("Purchase price must be positive")
+        if years_owned <= 0:
+            raise ValidationError("Years owned must be positive")
+        records = self.list_unbound()
+        vehicle_records = [r for r in records if r.get("vehicle_id") == vehicle_id]
+        maintenance = sum(r.get("maintenance_cost", 0) for r in vehicle_records)
+        fuel = sum(r.get("fuel_cost", 0) for r in vehicle_records)
+        insurance = sum(r.get("insurance_cost", 0) for r in vehicle_records)
+        depreciation = purchase_price * (1 - 0.85**years_owned)
+        total = maintenance + fuel + insurance + depreciation
+        return {
+            "vehicle_id": vehicle_id,
+            "purchase_price": round(purchase_price, 2),
+            "depreciation": round(depreciation, 2),
+            "maintenance": round(maintenance, 2),
+            "fuel": round(fuel, 2),
+            "insurance": round(insurance, 2),
+            "total_cost": round(total, 2),
+            "cost_per_year": round(total / years_owned, 2),
+            "cost_per_month": round(total / (years_owned * 12), 2),
+        }
+
+    def cost_per_mile_analysis(self) -> dict:
+        """Analyze cost per mile across the fleet."""
+        records = self.list_unbound()
+        vehicle_data: dict[str, dict] = {}
+        for r in records:
+            vid = r.get("vehicle_id", "")
+            if vid not in vehicle_data:
+                vehicle_data[vid] = {"cost": 0.0, "miles": 0.0}
+            vehicle_data[vid]["cost"] += r.get("total_cost", 0)
+            vehicle_data[vid]["miles"] += r.get("miles", 0)
+        cpms = []
+        for vid, data in vehicle_data.items():
+            if data["miles"] > 0:
+                cpm = data["cost"] / data["miles"]
+                cpms.append(
+                    {
+                        "vehicle_id": vid,
+                        "cost_per_mile": round(cpm, 4),
+                        "total_cost": round(data["cost"], 2),
+                        "miles": round(data["miles"], 1),
+                    }
+                )
+        cpms.sort(key=lambda x: x["cost_per_mile"])
+        avg_cpm = sum(c["cost_per_mile"] for c in cpms) / max(len(cpms), 1)
+        return {
+            "vehicles_analyzed": len(cpms),
+            "avg_cost_per_mile": round(avg_cpm, 4),
+            "most_efficient": cpms[0] if cpms else None,
+            "least_efficient": cpms[-1] if cpms else None,
+            "fleet_total_cost": round(sum(c["total_cost"] for c in cpms), 2),
+        }
+
+    def budget_forecast(self, months_ahead: int = 3) -> dict:
+        """Forecast costs for the next N months based on historical data."""
+        if months_ahead < 1 or months_ahead > 24:
+            raise ValidationError("Months ahead must be between 1 and 24")
+        records = self.list_unbound()
+        monthly: dict[str, float] = {}
+        for r in records:
+            month = r.get("created_at", "")[:7]
+            if month:
+                monthly[month] = monthly.get(month, 0) + r.get("total_cost", 0)
+        values = list(monthly.values())
+        if not values:
+            return {"status": "no_data"}
+        avg = sum(values) / len(values)
+        trend = 0.0
+        if len(values) >= 3:
+            recent = sum(values[-3:]) / 3
+            older = sum(values[:3]) / 3
+            trend = (recent - older) / max(older, 1)
+        forecasts = []
+        for i in range(months_ahead):
+            projected = avg * (1 + trend * (i + 1) / 12)
+            forecasts.append(round(projected, 2))
+        return {
+            "historical_months": len(values),
+            "avg_monthly_cost": round(avg, 2),
+            "trend_factor": round(trend, 4),
+            "forecast": forecasts,
+            "total_forecast": round(sum(forecasts), 2),
+        }

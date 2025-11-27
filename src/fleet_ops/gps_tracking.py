@@ -189,3 +189,107 @@ class GpsTrackingManager(BaseManager):
         """Get records modified after the given date."""
         items = self.list_unbound()
         return [r for r in items if r.get("updated_at", "") >= since_date]
+
+    def geofence_check(self, position_id: str, boundaries: dict) -> dict:
+        """Check if a GPS position is within a rectangular geofence."""
+        positions = self.list_unbound()
+        position = next((p for p in positions if p["id"] == position_id), None)
+        if not position:
+            raise NotFoundError(f"Position {position_id} not found")
+        lat = position.get("latitude", 0)
+        lon = position.get("longitude", 0)
+        min_lat = boundaries.get("min_lat", -90)
+        max_lat = boundaries.get("max_lat", 90)
+        min_lon = boundaries.get("min_lon", -180)
+        max_lon = boundaries.get("max_lon", 180)
+        inside = min_lat <= lat <= max_lat and min_lon <= lon <= max_lon
+        return {
+            "position_id": position_id,
+            "latitude": lat,
+            "longitude": lon,
+            "inside_geofence": inside,
+            "distance_to_nearest_boundary": round(
+                min(
+                    abs(lat - min_lat),
+                    abs(lat - max_lat),
+                    abs(lon - min_lon),
+                    abs(lon - max_lon),
+                ),
+                4,
+            ),
+        }
+
+    def detect_speed_violation(self, vehicle_id: str, speed_limit: float = 65.0) -> list[dict]:
+        """Find GPS records where vehicle exceeded speed limit."""
+        if speed_limit <= 0:
+            raise ValidationError("Speed limit must be positive")
+        records = self.list_unbound()
+        vehicle_records = [r for r in records if r.get("vehicle_id") == vehicle_id]
+        violations = []
+        for r in vehicle_records:
+            speed = r.get("speed", 0)
+            if speed > speed_limit:
+                excess = speed - speed_limit
+                violations.append(
+                    {
+                        "record_id": r["id"],
+                        "speed": round(speed, 1),
+                        "limit": speed_limit,
+                        "excess_mph": round(excess, 1),
+                        "severity": "critical" if excess > 25 else "major" if excess > 15 else "minor",
+                    }
+                )
+        return violations
+
+    def calculate_idle_time(self, vehicle_id: str, speed_threshold: float = 2.0) -> dict:
+        """Calculate total idle time (speed below threshold) for a vehicle."""
+        if speed_threshold < 0:
+            raise ValidationError("Speed threshold cannot be negative")
+        records = self.list_unbound()
+        vehicle_records = [r for r in records if r.get("vehicle_id") == vehicle_id]
+        idle_count = sum(
+            1 for r in vehicle_records if r.get("speed", 0) <= speed_threshold and r.get("engine_on", True)
+        )
+        total = len(vehicle_records)
+        idle_pct = (idle_count / max(total, 1)) * 100
+        avg_idle_duration = sum(
+            r.get("duration_min", 1) for r in vehicle_records if r.get("speed", 0) <= speed_threshold
+        )
+        return {
+            "vehicle_id": vehicle_id,
+            "total_records": total,
+            "idle_records": idle_count,
+            "idle_pct": round(idle_pct, 1),
+            "total_idle_minutes": round(avg_idle_duration, 1),
+            "fuel_wasted_gallons": round(avg_idle_duration * 0.8 / 60, 2),
+        }
+
+    def calculate_trip_distance(self, vehicle_id: str) -> dict:
+        """Calculate total distance traveled using GPS coordinates with haversine formula."""
+        import math
+
+        records = self.list_unbound()
+        vehicle_records = sorted(
+            [r for r in records if r.get("vehicle_id") == vehicle_id],
+            key=lambda x: x.get("timestamp", x.get("created_at", "")),
+        )
+        if len(vehicle_records) < 2:
+            return {"vehicle_id": vehicle_id, "total_km": 0, "segments": 0}
+        total_km = 0.0
+        for i in range(len(vehicle_records) - 1):
+            lat1 = math.radians(vehicle_records[i].get("latitude", 0))
+            lon1 = math.radians(vehicle_records[i].get("longitude", 0))
+            lat2 = math.radians(vehicle_records[i + 1].get("latitude", 0))
+            lon2 = math.radians(vehicle_records[i + 1].get("longitude", 0))
+            dlat = lat2 - lat1
+            dlon = lon2 - lon1
+            a = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
+            c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+            total_km += 6371.0 * c
+        return {
+            "vehicle_id": vehicle_id,
+            "total_km": round(total_km, 2),
+            "total_miles": round(total_km * 0.621371, 2),
+            "segments": len(vehicle_records) - 1,
+            "avg_segment_km": round(total_km / max(len(vehicle_records) - 1, 1), 2),
+        }

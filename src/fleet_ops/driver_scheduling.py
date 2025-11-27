@@ -184,3 +184,70 @@ class DriverSchedulingManager(BaseManager):
         """Get records modified after the given date."""
         items = self.list_unbound()
         return [r for r in items if r.get("updated_at", "") >= since_date]
+
+    def calculate_hos_remaining(self, driver_id: str, hours_driven_today: float, hours_driven_week: float) -> dict:
+        """Calculate Hours of Service remaining under FMCSA rules."""
+        if hours_driven_today < 0 or hours_driven_week < 0:
+            raise ValidationError("Hours driven cannot be negative")
+        daily_limit = 11.0
+        weekly_limit = 60.0
+        daily_remaining = max(0, daily_limit - hours_driven_today)
+        weekly_remaining = max(0, weekly_limit - hours_driven_week)
+        effective_remaining = min(daily_remaining, weekly_remaining)
+        return {
+            "driver_id": driver_id,
+            "hours_driven_today": hours_driven_today,
+            "hours_driven_week": hours_driven_week,
+            "daily_remaining": round(daily_remaining, 1),
+            "weekly_remaining": round(weekly_remaining, 1),
+            "effective_remaining": round(effective_remaining, 1),
+            "needs_break": hours_driven_today >= 8,
+            "needs_rest": daily_remaining <= 0 or weekly_remaining <= 0,
+            "violation_risk": "high" if effective_remaining < 1 else "medium" if effective_remaining < 3 else "low",
+        }
+
+    def optimal_shift_assignment(self, available_drivers: list[str], shift_hours: float = 10) -> dict:
+        """Assign drivers to shifts based on HOS availability."""
+        if shift_hours <= 0 or shift_hours > 14:
+            raise ValidationError("Shift hours must be between 0 and 14")
+        drivers = self.list_unbound()
+        eligible = []
+        for did in available_drivers:
+            driver = next((d for d in drivers if d.get("driver_id") == did), None)
+            if driver:
+                available = driver.get("hours_available", 11)
+                if available >= shift_hours:
+                    eligible.append(
+                        {
+                            "driver_id": did,
+                            "hours_available": round(available, 1),
+                            "experience_score": driver.get("experience_score", 50),
+                        }
+                    )
+        eligible.sort(key=lambda x: x["experience_score"], reverse=True)
+        return {
+            "shift_hours": shift_hours,
+            "drivers_requested": len(available_drivers),
+            "eligible_drivers": len(eligible),
+            "assignments": eligible[:5],
+            "shortfall": max(0, 1 - len(eligible)),
+        }
+
+    def overtime_analysis(self) -> dict:
+        """Analyze overtime hours across all drivers."""
+        records = self.list_unbound()
+        driver_hours: dict[str, float] = {}
+        for r in records:
+            did = r.get("driver_id", "")
+            driver_hours[did] = driver_hours.get(did, 0) + r.get("hours_scheduled", 0)
+        standard_hours = 40.0
+        overtime_drivers = {k: round(v - standard_hours, 1) for k, v in driver_hours.items() if v > standard_hours}
+        total_ot = sum(overtime_drivers.values())
+        return {
+            "total_drivers": len(driver_hours),
+            "drivers_with_overtime": len(overtime_drivers),
+            "total_overtime_hours": round(total_ot, 1),
+            "avg_overtime_per_driver": round(total_ot / max(len(overtime_drivers), 1), 1),
+            "overtime_rate": round(len(overtime_drivers) / max(len(driver_hours), 1) * 100, 1),
+            "top_overtime": dict(sorted(overtime_drivers.items(), key=lambda x: x[1], reverse=True)[:5]),
+        }

@@ -247,3 +247,108 @@ class DriverManagementManager(BaseManager):
             driver["updated_at"] = current_timestamp()
         self._audit("record_incident", driver_id, {"incident_type": incident_type})
         return driver
+
+    def fatigue_risk_score(self, driver_id: str, hours_driven: float, rest_hours: float) -> dict:
+        """Calculate fatigue risk score based on driving and rest hours."""
+        if hours_driven < 0:
+            raise ValidationError("Hours driven cannot be negative")
+        if rest_hours < 0:
+            raise ValidationError("Rest hours cannot be negative")
+        driving_risk = min(hours_driven / 11 * 100, 100)
+        rest_adequacy = min(rest_hours / 10 * 100, 100)
+        risk_score = driving_risk * 0.6 + (100 - rest_adequacy) * 0.4
+        return {
+            "driver_id": driver_id,
+            "hours_driven": hours_driven,
+            "rest_hours": rest_hours,
+            "driving_risk": round(driving_risk, 1),
+            "rest_adequacy": round(rest_adequacy, 1),
+            "fatigue_risk_score": round(risk_score, 1),
+            "risk_level": (
+                "critical"
+                if risk_score > 80
+                else "high" if risk_score > 60 else "moderate" if risk_score > 40 else "low"
+            ),
+            "fit_to_drive": risk_score < 70,
+            "max_additional_hours": round(max(0, 11 - hours_driven), 1),
+        }
+
+    def training_compliance_pct(self, driver_id: str, required_certs: list[str]) -> dict:
+        """Check training compliance percentage against required certifications."""
+        if not required_certs:
+            raise ValidationError("Required certifications list cannot be empty")
+        drivers = self.list_unbound()
+        driver = next((d for d in drivers if d["id"] == driver_id), None)
+        if not driver:
+            raise NotFoundError(f"Driver {driver_id} not found")
+        held_certs = set(driver.get("certifications", []))
+        required_set = set(required_certs)
+        met = held_certs & required_set
+        missing = required_set - held_certs
+        pct = len(met) / len(required_set) * 100
+        return {
+            "driver_id": driver_id,
+            "total_required": len(required_set),
+            "completed": len(met),
+            "missing": sorted(missing),
+            "compliance_pct": round(pct, 1),
+            "compliant": pct >= 100,
+            "action_needed": "none" if pct >= 100 else "urgent" if pct < 50 else "schedule_training",
+        }
+
+    def license_expiry_check(self, days_ahead: int = 90) -> list[dict]:
+        """Find drivers with licenses expiring within N days."""
+        if days_ahead < 0:
+            raise ValidationError("days_ahead cannot be negative")
+        from datetime import datetime, timedelta
+
+        cutoff = (datetime.utcnow() + timedelta(days=days_ahead)).isoformat()
+        now = datetime.utcnow().isoformat()
+        drivers = self.list_unbound()
+        expiring = []
+        for d in drivers:
+            exp = d.get("license_expiry", "")
+            if exp and exp <= cutoff:
+                try:
+                    exp_dt = datetime.fromisoformat(exp.replace("Z", "+00:00"))
+                    days_left = max(0, (exp_dt - datetime.utcnow()).days)
+                except (ValueError, AttributeError):
+                    days_left = 0
+                expiring.append(
+                    {
+                        "driver_id": d["id"],
+                        "name": d.get("name", ""),
+                        "license_expiry": exp,
+                        "days_until_expiry": days_left,
+                        "expired": exp < now,
+                        "urgency": "expired" if exp < now else "critical" if days_left < 30 else "warning",
+                    }
+                )
+        return sorted(expiring, key=lambda x: x["days_until_expiry"])
+
+    def driver_performance_summary(self, driver_id: str) -> dict:
+        """Generate a comprehensive performance summary for a driver."""
+        drivers = self.list_unbound()
+        driver = next((d for d in drivers if d["id"] == driver_id), None)
+        if not driver:
+            raise NotFoundError(f"Driver {driver_id} not found")
+        trips = driver.get("total_trips", 0)
+        on_time = driver.get("on_time_deliveries", 0)
+        incidents = driver.get("incident_count", 0)
+        rating = driver.get("customer_rating", 0)
+        on_time_pct = on_time / max(trips, 1) * 100
+        safety_score = max(0, 100 - incidents * 10)
+        performance = on_time_pct * 0.4 + safety_score * 0.3 + (rating / 5 * 100) * 0.3
+        return {
+            "driver_id": driver_id,
+            "total_trips": trips,
+            "on_time_pct": round(on_time_pct, 1),
+            "safety_score": round(safety_score, 1),
+            "customer_rating": round(rating, 2),
+            "overall_performance": round(performance, 1),
+            "rank": (
+                "top"
+                if performance >= 85
+                else "good" if performance >= 70 else "average" if performance >= 50 else "needs_improvement"
+            ),
+        }
