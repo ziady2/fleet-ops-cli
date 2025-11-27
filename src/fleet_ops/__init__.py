@@ -153,3 +153,15 @@ from .fleet_overnight_parking import FleetOvernightParkingManager  # noqa: F401,
 from .fleet_registration_renewal import FleetRegistrationRenewalManager  # noqa: F401, E402
 from .fleet_speed_monitoring import FleetSpeedMonitoringManager  # noqa: F401, E402
 from .fleet_windshield_repair import FleetWindshieldRepairManager  # noqa: F401, E402
+
+# Batch 12
+from .fleet_axle_monitoring import FleetAxleMonitoringManager  # noqa: F401, E402
+from .fleet_brake_monitoring import FleetBrakeMonitoringManager  # noqa: F401, E402
+from .fleet_exhaust_monitoring import FleetExhaustMonitoringManager  # noqa: F401, E402
+from .fleet_horn_testing import FleetHornTestingManager  # noqa: F401, E402
+from .fleet_lighting_inspection import FleetLightingInspectionManager  # noqa: F401, E402
+from .fleet_mirror_inspection import FleetMirrorInspectionManager  # noqa: F401, E402
+from .fleet_seat_inspection import FleetSeatInspectionManager  # noqa: F401, E402
+from .fleet_steering_inspection import FleetSteeringInspectionManager  # noqa: F401, E402
+from .fleet_suspension_monitoring import FleetSuspensionMonitoringManager  # noqa: F401, E402
+from .fleet_wiper_inspection import FleetWiperInspectionManager  # noqa: F401, E402
