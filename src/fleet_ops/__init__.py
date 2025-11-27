@@ -48,3 +48,14 @@ from .fleet_scheduling import FleetSchedulingManager  # noqa: F401, E402
 from .fuel_optimization import FuelOptimizationManager  # noqa: F401, E402
 from .incident_management import IncidentManagementManager  # noqa: F401, E402
 from .route_compliance import RouteComplianceManager  # noqa: F401, E402
+
+from .cargo_temperature import CargoTemperatureManager  # noqa: F401, E402
+from .driver_behavior import DriverBehaviorManager  # noqa: F401, E402
+from .driver_fatigue import DriverFatigueManager  # noqa: F401, E402
+from .driver_performance import DriverPerformanceManager  # noqa: F401, E402
+from .fleet_analytics import FleetAnalyticsManager  # noqa: F401, E402
+from .fleet_electrification import FleetElectrificationManager  # noqa: F401, E402
+from .fleet_sustainability import FleetSustainabilityManager  # noqa: F401, E402
+from .fleet_utilization import FleetUtilizationManager  # noqa: F401, E402
+from .predictive_maintenance import PredictiveMaintenanceManager  # noqa: F401, E402
+from .supply_chain_visibility import SupplyChainVisibilityManager  # noqa: F401, E402
