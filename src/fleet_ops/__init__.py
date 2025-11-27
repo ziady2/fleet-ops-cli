@@ -70,3 +70,14 @@ from .fleet_integration import FleetIntegrationManager  # noqa: F401, E402
 from .fleet_notifications import FleetNotificationsManager  # noqa: F401, E402
 from .fleet_operations_center import FleetOperationsCenterManager  # noqa: F401, E402
 from .telematics_analytics import TelematicsAnalyticsManager  # noqa: F401, E402
+
+from .fleet_capacity_planning import FleetCapacityPlanningManager  # noqa: F401, E402
+from .fleet_carbon_tracking import FleetCarbonTrackingManager  # noqa: F401, E402
+from .fleet_cost_center import FleetCostCenterManager  # noqa: F401, E402
+from .fleet_customer_satisfaction import FleetCustomerSatisfactionManager  # noqa: F401, E402
+from .fleet_incident_analysis import FleetIncidentAnalysisManager  # noqa: F401, E402
+from .fleet_kpi_dashboard import FleetKpiDashboardManager  # noqa: F401, E402
+from .fleet_route_analytics import FleetRouteAnalyticsManager  # noqa: F401, E402
+from .fleet_sla_management import FleetSlaManagementManager  # noqa: F401, E402
+from .fleet_vendor_scoring import FleetVendorScoringManager  # noqa: F401, E402
+from .fleet_workforce_planning import FleetWorkforcePlanningManager  # noqa: F401, E402
