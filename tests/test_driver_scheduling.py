@@ -1,12 +1,7 @@
 import pytest
 
 from fleet_ops.driver_scheduling import DriverSchedulingManager
-from fleet_ops.exceptions import (
-    AuthenticationError,
-    NotFoundError,
-    SchedulingConflictError,
-    ValidationError,
-)
+from fleet_ops.exceptions import AuthenticationError, NotFoundError, SchedulingConflictError, ValidationError
 
 
 class TestDriverScheduling:
@@ -39,7 +34,7 @@ class TestDriverScheduling:
                 "schedule_type": "regular",
             }
         )
-        with pytest.raises(ValueError, match="protected"):
+        with pytest.raises(ValidationError, match="protected"):
             mgr.update(s["id"], {"id": "hacked"})
 
     def test_update_unknown_fields(self, tmp_storage, default_config):
@@ -52,7 +47,7 @@ class TestDriverScheduling:
                 "schedule_type": "regular",
             }
         )
-        with pytest.raises(ValueError, match="Unknown"):
+        with pytest.raises(ValidationError, match="Unknown"):
             mgr.update(s["id"], {"evil_field": "hack"})
 
     def test_string_length_validation(self, tmp_storage, default_config):

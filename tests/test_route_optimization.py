@@ -1,10 +1,6 @@
 import pytest
 
-from fleet_ops.exceptions import (
-    AuthenticationError,
-    NotFoundError,
-    ValidationError,
-)
+from fleet_ops.exceptions import AuthenticationError, NotFoundError, ValidationError
 from fleet_ops.route_optimization import RouteOptimizationManager
 
 
@@ -38,7 +34,7 @@ class TestRouteOptimization:
                 "optimized_distance_km": 420,
             }
         )
-        with pytest.raises(ValueError, match="protected"):
+        with pytest.raises(ValidationError, match="protected"):
             mgr.update(o["id"], {"id": "hacked"})
 
     def test_update_unknown_fields(self, tmp_storage, default_config):
@@ -51,7 +47,7 @@ class TestRouteOptimization:
                 "optimized_distance_km": 420,
             }
         )
-        with pytest.raises(ValueError, match="Unknown"):
+        with pytest.raises(ValidationError, match="Unknown"):
             mgr.update(o["id"], {"evil_field": "hack"})
 
     def test_string_length_validation(self, tmp_storage, default_config):

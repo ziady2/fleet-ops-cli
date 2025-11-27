@@ -1,24 +1,32 @@
 """Base manager providing CRUD, audit, rate limiting, and access control."""
 
+import os
 import threading
 import time
 from contextlib import contextmanager
 from typing import Any, Generator
 
 from .constants import MIN_OFFSET
-from .exceptions import AuthenticationError, RateLimitError
+from .exceptions import AuthenticationError, NotFoundError, RateLimitError, ValidationError
 
 
 class BaseManager:
     """Base class for all domain managers."""
 
     COLLECTION_NAME: str | None = None
+    PROTECTED_FIELDS: set[str] = {"id", "created_at", "updated_at", "role", "status", "type"}
 
     def __init__(self, storage: Any, config: dict | None = None) -> None:
         self.storage = storage
         self.config = config or {}
         self._rate_limit_lock = threading.Lock()
         self._rate_limit_timestamps: list[float] = []
+        self._init_metrics()
+
+    def _init_metrics(self) -> None:
+        from .metrics import MetricsCollector
+
+        self.metrics = MetricsCollector()
 
     def _collection_name(self) -> str:
         if not self.COLLECTION_NAME:
@@ -26,10 +34,12 @@ class BaseManager:
         return self.COLLECTION_NAME
 
     def _check_access(self, operation: str) -> None:
-        secret = self.config.get("secret_key", "")
-        api_key = self.config.get("api_key", "")
-        if not secret or not api_key:
-            raise AuthenticationError("Missing credentials")
+        secret = self.config.get("secret_key", "") or os.environ.get("SECRET_KEY", "")
+        api_key = self.config.get("api_key", "") or os.environ.get("API_KEY", "")
+        if not secret:
+            raise AuthenticationError("SECRET_KEY not configured")
+        if not api_key:
+            raise AuthenticationError("API_KEY not configured")
 
     def _check_rate_limit(self) -> None:
         with self._rate_limit_lock:
@@ -45,6 +55,7 @@ class BaseManager:
     def _guarded_write(self, action: str, item_id: str = "") -> Generator[list, None, None]:
         self._check_access("write")
         self._check_rate_limit()
+        self.metrics.increment(f"{self._collection_name()}.{action}")
         items = self.storage.load(self._collection_name())  # type: ignore[union-attr]
         yield items
         self.storage.save(self._collection_name(), items)  # type: ignore[union-attr]
@@ -93,13 +104,12 @@ class BaseManager:
         return item
 
     def update(self, item_id: str, data: dict) -> dict:
-        PROTECTED = {"id", "created_at", "status", "role", "type"}
-        bad = PROTECTED & set(data.keys())
-        if bad:
-            raise ValueError(f"Cannot update protected fields: {bad}")
+        rejected = set(data.keys()) & self.PROTECTED_FIELDS
+        if rejected:
+            raise ValidationError(f"Cannot update protected fields: {rejected}")
         unknown = set(data.keys()) - self._allowed_fields()
         if unknown:
-            raise ValueError(f"Unknown fields: {unknown}")
+            raise ValidationError(f"Unknown fields: {unknown}")
         from .utils import current_timestamp
 
         with self._guarded_write("update", item_id) as items:
@@ -124,6 +134,95 @@ class BaseManager:
         items = self.list_unbound()
         offset = max(MIN_OFFSET, offset)
         return items[offset : offset + limit]
+
+    def archive(self, item_id: str, reason: str = "") -> dict:
+        """Archive a record by ID."""
+        from .utils import current_timestamp
+
+        if reason and len(reason) > 500:
+            raise ValidationError("reason too long (max 500)")
+        with self._guarded_write("archive", item_id) as items:
+            item = next((i for i in items if i["id"] == item_id), None)
+            if not item:
+                raise NotFoundError(f"Item {item_id} not found")
+            if item.get("archived"):
+                raise ValidationError("Item already archived")
+            item["archived"] = True
+            item["archived_at"] = current_timestamp()
+            if reason:
+                item["archive_reason"] = reason
+            item["updated_at"] = current_timestamp()
+        self._audit("archive", item_id, {"reason": reason})
+        return item
+
+    def restore(self, item_id: str) -> dict:
+        """Restore an archived record."""
+        from .utils import current_timestamp
+
+        with self._guarded_write("restore", item_id) as items:
+            item = next((i for i in items if i["id"] == item_id), None)
+            if not item:
+                raise NotFoundError(f"Item {item_id} not found")
+            if not item.get("archived"):
+                raise ValidationError("Item is not archived")
+            item["archived"] = False
+            item.pop("archived_at", None)
+            item.pop("archive_reason", None)
+            item["updated_at"] = current_timestamp()
+        self._audit("restore", item_id, {})
+        return item
+
+    def add_tag(self, item_id: str, tag: str) -> dict:
+        """Add a tag to a record."""
+        if len(tag) > 100:
+            raise ValidationError("tag too long (max 100)")
+        from .utils import current_timestamp
+
+        with self._guarded_write("add_tag", item_id) as items:
+            item = next((i for i in items if i["id"] == item_id), None)
+            if not item:
+                raise NotFoundError(f"Item {item_id} not found")
+            tags = item.get("tags", [])
+            if tag not in tags:
+                tags.append(tag)
+                item["tags"] = tags
+            item["updated_at"] = current_timestamp()
+        self._audit("add_tag", item_id, {"tag": tag})
+        return item
+
+    def remove_tag(self, item_id: str, tag: str) -> dict:
+        """Remove a tag from a record."""
+        from .utils import current_timestamp
+
+        with self._guarded_write("remove_tag", item_id) as items:
+            item = next((i for i in items if i["id"] == item_id), None)
+            if not item:
+                raise NotFoundError(f"Item {item_id} not found")
+            tags = item.get("tags", [])
+            if tag in tags:
+                tags.remove(tag)
+                item["tags"] = tags
+            item["updated_at"] = current_timestamp()
+        self._audit("remove_tag", item_id, {"tag": tag})
+        return item
+
+    def search_records(self, query: str, fields: list[str] | None = None) -> list[dict]:
+        """Search records by text match across specified fields."""
+        if len(query) > 500:
+            raise ValidationError("query too long (max 500)")
+        items = self.list_unbound()
+        search_fields = fields or ["name", "title", "description", "notes"]
+        query_lower = query.lower()
+        return [item for item in items if any(query_lower in str(item.get(f, "")).lower() for f in search_fields)]
+
+    def get_by_tag(self, tag: str) -> list[dict]:
+        """Get all records with a specific tag."""
+        items = self.list_unbound()
+        return [item for item in items if tag in item.get("tags", [])]
+
+    def count(self) -> int:
+        """Return the total count of records."""
+        return len(self.list_unbound())
 
     def _validate_data(self, data: dict) -> None:
         """Subclass hook for domain-specific validation."""

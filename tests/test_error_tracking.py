@@ -9,9 +9,11 @@ class TestErrorTracker:
         except ValueError as e:
             entry = tracker.track(e, context="test")
         assert entry["error_type"] == "ValueError"
+        assert entry["message"] == "ValueError"
         assert entry["context"] == "test"
-        assert "redacted_traceback" in entry
-        assert "<redacted>" in entry["redacted_traceback"]
+        assert "traceback_summary" in entry
+        assert isinstance(entry["traceback_summary"], list)
+        assert len(entry["traceback_summary"]) > 0
         assert "id" in entry
         assert "timestamp" in entry
 
@@ -69,13 +71,18 @@ class TestErrorTracker:
 
     def test_redact_traceback(self, tmp_storage):
         tracker = ErrorTracker(tmp_storage)
-        tb = (
-            "Traceback (most recent call last):\n"
-            '  File "/app/main.py", line 10, in run\n'
-            "    result = process(data)\n"
-            "ValueError: bad input\n"
-        )
+        try:
+            raise ValueError("bad input with sensitive data")
+        except ValueError as e:
+            tb = e.__traceback__
         redacted = tracker._redact_traceback(tb)
-        assert "bad input" not in redacted
-        assert "<redacted>" in redacted
-        assert "File" in redacted
+        assert isinstance(redacted, list)
+        assert len(redacted) > 0
+        for frame in redacted:
+            assert "bad input" not in frame
+            assert "sensitive data" not in frame
+            assert " in " in frame
+
+    def test_redact_traceback_none(self, tmp_storage):
+        tracker = ErrorTracker(tmp_storage)
+        assert tracker._redact_traceback(None) == []

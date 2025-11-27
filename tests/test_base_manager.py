@@ -3,7 +3,7 @@
 import pytest
 
 from fleet_ops.base_manager import BaseManager
-from fleet_ops.exceptions import AuthenticationError, RateLimitError
+from fleet_ops.exceptions import AuthenticationError, RateLimitError, ValidationError
 
 
 class ConcreteManager(BaseManager):
@@ -32,29 +32,29 @@ class TestBaseManager:
     def test_update_protected_fields(self, tmp_storage, default_config):
         mgr = ConcreteManager(tmp_storage, default_config)
         item = mgr.create({"name": "test"})
-        with pytest.raises(ValueError, match="protected"):
+        with pytest.raises(ValidationError, match="protected"):
             mgr.update(item["id"], {"id": "hacked"})
-        with pytest.raises(ValueError, match="protected"):
+        with pytest.raises(ValidationError, match="protected"):
             mgr.update(item["id"], {"created_at": "hacked"})
-        with pytest.raises(ValueError, match="protected"):
+        with pytest.raises(ValidationError, match="protected"):
             mgr.update(item["id"], {"status": "hacked"})
-        with pytest.raises(ValueError, match="protected"):
+        with pytest.raises(ValidationError, match="protected"):
             mgr.update(item["id"], {"role": "admin"})
 
     def test_update_unknown_fields(self, tmp_storage, default_config):
         mgr = ConcreteManager(tmp_storage, default_config)
         item = mgr.create({"name": "test"})
-        with pytest.raises(ValueError, match="Unknown"):
+        with pytest.raises(ValidationError, match="Unknown"):
             mgr.update(item["id"], {"evil_field": "hack"})
 
     def test_access_denied_no_secret(self, tmp_storage):
         mgr = ConcreteManager(tmp_storage, {"api_key": "k"})
-        with pytest.raises(AuthenticationError, match="Missing credentials"):
+        with pytest.raises(AuthenticationError, match="SECRET_KEY not configured"):
             mgr.list_unbound()
 
     def test_access_denied_no_api_key(self, tmp_storage):
         mgr = ConcreteManager(tmp_storage, {"secret_key": "s"})
-        with pytest.raises(AuthenticationError, match="Missing credentials"):
+        with pytest.raises(AuthenticationError, match="API_KEY not configured"):
             mgr.list_unbound()
 
     def test_rate_limit(self, tmp_storage):

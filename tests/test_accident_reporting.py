@@ -1,11 +1,7 @@
 import pytest
 
 from fleet_ops.accident_reporting import AccidentReportingManager
-from fleet_ops.exceptions import (
-    AuthenticationError,
-    NotFoundError,
-    ValidationError,
-)
+from fleet_ops.exceptions import AuthenticationError, NotFoundError, ValidationError
 
 
 class TestAccidentReporting:
@@ -38,7 +34,7 @@ class TestAccidentReporting:
                 "vehicle_id": "v-001",
             }
         )
-        with pytest.raises(ValueError, match="protected"):
+        with pytest.raises(ValidationError, match="protected"):
             mgr.update(r["id"], {"id": "hacked"})
 
     def test_update_unknown_fields(self, tmp_storage, default_config):
@@ -51,7 +47,7 @@ class TestAccidentReporting:
                 "vehicle_id": "v-001",
             }
         )
-        with pytest.raises(ValueError, match="Unknown"):
+        with pytest.raises(ValidationError, match="Unknown"):
             mgr.update(r["id"], {"evil_field": "hack"})
 
     def test_string_length_validation(self, tmp_storage, default_config):

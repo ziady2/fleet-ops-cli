@@ -34,7 +34,7 @@ class TestTelematics:
                 "data_type": "location",
             }
         )
-        with pytest.raises(ValueError, match="protected"):
+        with pytest.raises(ValidationError, match="protected"):
             mgr.update(t["id"], {"id": "hacked"})
 
     def test_update_unknown_fields(self, tmp_storage, default_config):
@@ -47,7 +47,7 @@ class TestTelematics:
                 "data_type": "location",
             }
         )
-        with pytest.raises(ValueError, match="Unknown"):
+        with pytest.raises(ValidationError, match="Unknown"):
             mgr.update(t["id"], {"evil_field": "hack"})
 
     def test_string_length_validation(self, tmp_storage, default_config):

@@ -1,11 +1,7 @@
 import pytest
 
 from fleet_ops.cargo_management import CargoManagementManager
-from fleet_ops.exceptions import (
-    AuthenticationError,
-    NotFoundError,
-    ValidationError,
-)
+from fleet_ops.exceptions import AuthenticationError, NotFoundError, ValidationError
 
 
 class TestCargoManagement:
@@ -38,7 +34,7 @@ class TestCargoManagement:
                 "classification": "general",
             }
         )
-        with pytest.raises(ValueError, match="protected"):
+        with pytest.raises(ValidationError, match="protected"):
             mgr.update(c["id"], {"id": "hacked"})
 
     def test_update_unknown_fields(self, tmp_storage, default_config):
@@ -51,7 +47,7 @@ class TestCargoManagement:
                 "classification": "general",
             }
         )
-        with pytest.raises(ValueError, match="Unknown"):
+        with pytest.raises(ValidationError, match="Unknown"):
             mgr.update(c["id"], {"evil_field": "hack"})
 
     def test_string_length_validation(self, tmp_storage, default_config):

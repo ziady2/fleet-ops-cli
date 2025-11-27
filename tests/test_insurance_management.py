@@ -1,10 +1,6 @@
 import pytest
 
-from fleet_ops.exceptions import (
-    AuthenticationError,
-    NotFoundError,
-    ValidationError,
-)
+from fleet_ops.exceptions import AuthenticationError, NotFoundError, ValidationError
 from fleet_ops.insurance_management import InsuranceManagementManager
 
 
@@ -38,7 +34,7 @@ class TestInsuranceManagement:
                 "coverage_type": "comprehensive",
             }
         )
-        with pytest.raises(ValueError, match="protected"):
+        with pytest.raises(ValidationError, match="protected"):
             mgr.update(p["id"], {"id": "hacked"})
 
     def test_update_unknown_fields(self, tmp_storage, default_config):
@@ -51,7 +47,7 @@ class TestInsuranceManagement:
                 "coverage_type": "comprehensive",
             }
         )
-        with pytest.raises(ValueError, match="Unknown"):
+        with pytest.raises(ValidationError, match="Unknown"):
             mgr.update(p["id"], {"evil_field": "hack"})
 
     def test_string_length_validation(self, tmp_storage, default_config):

@@ -144,85 +144,6 @@ class MaintenanceSchedulingManager(BaseManager):
         items = self.list_unbound()
         return [r for r in items if r.get("archived", False)]
 
-    def add_note(self, record_id: str, note_text: str, author: str = "") -> dict:
-        """Add a note to a record."""
-        if len(note_text) > 500:
-            raise ValidationError("note_text too long (max 500)")
-        if len(author) > 100:
-            raise ValidationError("author too long (max 100)")
-        from .utils import current_timestamp
-
-        with self._guarded_write("add_note", record_id) as items:
-            record = next((r for r in items if r["id"] == record_id), None)
-            if not record:
-                raise NotFoundError(f"Record {record_id} not found")
-            notes = record.get("notes_list", [])
-            notes.append({"text": note_text, "author": author, "created_at": current_timestamp()})
-            record["notes_list"] = notes
-            record["updated_at"] = current_timestamp()
-        self._audit("add_note", record_id, {"author": author})
-        return record
-
-    def add_tag(self, record_id: str, tag: str) -> dict:
-        """Add a tag to a record."""
-        if len(tag) > 50:
-            raise ValidationError("tag too long (max 50)")
-        from .utils import current_timestamp
-
-        with self._guarded_write("add_tag", record_id) as items:
-            record = next((r for r in items if r["id"] == record_id), None)
-            if not record:
-                raise NotFoundError(f"Record {record_id} not found")
-            tags = record.get("tags", [])
-            if tag not in tags:
-                tags.append(tag)
-            record["tags"] = tags
-            record["updated_at"] = current_timestamp()
-        self._audit("add_tag", record_id, {"tag": tag})
-        return record
-
-    def remove_tag(self, record_id: str, tag: str) -> dict:
-        """Remove a tag from a record."""
-        from .utils import current_timestamp
-
-        with self._guarded_write("remove_tag", record_id) as items:
-            record = next((r for r in items if r["id"] == record_id), None)
-            if not record:
-                raise NotFoundError(f"Record {record_id} not found")
-            tags = record.get("tags", [])
-            if tag not in tags:
-                raise NotFoundError(f"Tag '{tag}' not found on record")
-            tags.remove(tag)
-            record["tags"] = tags
-            record["updated_at"] = current_timestamp()
-        self._audit("remove_tag", record_id, {"tag": tag})
-        return record
-
-    def get_by_tag(self, tag: str) -> list[dict]:
-        """Get records that have a specific tag."""
-        items = self.list_unbound()
-        return [r for r in items if tag in r.get("tags", [])]
-
-    def search_records(self, query: str, fields: list[str] | None = None) -> list[dict]:
-        """Search records by text query across specified fields."""
-        if len(query) > 200:
-            raise ValidationError("query too long (max 200)")
-        items = self.list_unbound()
-        q = query.lower()
-        search_fields = fields or ["notes", "tags"]
-        results: list[dict] = []
-        for item in items:
-            for field in search_fields:
-                val = item.get(field, "")
-                if isinstance(val, list):
-                    if any(q in str(v).lower() for v in val):
-                        results.append(item)
-                        break
-                elif q in str(val).lower():
-                    results.append(item)
-                    break
-        return results
-
     def get_summary(self) -> dict:
         """Get summary statistics for all records."""
         items = self.list_unbound()
@@ -252,22 +173,6 @@ class MaintenanceSchedulingManager(BaseManager):
             except (NotFoundError, ValidationError) as exc:
                 errors.append({"id": rid, "error": str(exc)})
         return {"archived": archived, "errors": errors}
-
-    def set_priority(self, record_id: str, priority: str) -> dict:
-        """Set the priority level for a record."""
-        valid_priorities = ("low", "medium", "high", "critical")
-        if priority not in valid_priorities:
-            raise ValidationError(f"Invalid priority: {priority}. Valid: {valid_priorities}")
-        from .utils import current_timestamp
-
-        with self._guarded_write("set_priority", record_id) as items:
-            record = next((r for r in items if r["id"] == record_id), None)
-            if not record:
-                raise NotFoundError(f"Record {record_id} not found")
-            record["priority"] = priority
-            record["updated_at"] = current_timestamp()
-        self._audit("set_priority", record_id, {"priority": priority})
-        return record
 
     def get_high_priority(self) -> list[dict]:
         """Get records with high or critical priority."""

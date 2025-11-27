@@ -51,8 +51,8 @@ class FleetOpsApp:
         return self.metrics.snapshot()
 
     def handle_error(self, error: Exception, context: str = "") -> dict:
-        """Track an error and log it."""
-        self.logger.error("Error in %s: %s", context, error)
+        """Track an error and log it. Never logs str(error) to avoid leaking PII."""
+        self.logger.error("Error in %s: %s", context, type(error).__name__)
         self.metrics.increment("errors")
         return self.error_tracker.track(error, context)
 

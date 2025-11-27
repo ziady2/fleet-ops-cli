@@ -2,8 +2,8 @@
 
 import pytest
 
-from fleet_ops.temperature_monitoring import TemperatureMonitoringManager
 from fleet_ops.exceptions import ValidationError
+from fleet_ops.temperature_monitoring import TemperatureMonitoringManager
 
 
 class TestTemperatureMonitoringManager:
@@ -40,7 +40,7 @@ class TestTemperatureMonitoringManager:
                 "vehicle_id": "test-vehicle_id-123",
             }
         )
-        with pytest.raises(ValueError, match="protected"):
+        with pytest.raises(ValidationError, match="protected"):
             mgr.update(record["id"], {"id": "hacked"})
 
     def test_update_unknown_fields(self, tmp_storage, default_config):
@@ -54,7 +54,7 @@ class TestTemperatureMonitoringManager:
                 "vehicle_id": "test-vehicle_id-123",
             }
         )
-        with pytest.raises(ValueError, match="Unknown"):
+        with pytest.raises(ValidationError, match="Unknown"):
             mgr.update(record["id"], {"evil_field": "hack"})
 
     def test_string_length_validation(self, tmp_storage, default_config):

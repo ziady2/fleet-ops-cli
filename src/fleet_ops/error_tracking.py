@@ -12,37 +12,23 @@ class ErrorTracker:
     def __init__(self, storage: Any) -> None:
         self.storage = storage
 
-    def _redact_traceback(self, tb_str: str) -> str:
-        """Redact traceback to show file paths only, no variable values."""
-        redacted_lines = []
-        for line in tb_str.splitlines():
-            stripped = line.strip()
-            if stripped.startswith("File "):
-                parts = stripped.split(",")
-                file_part = parts[0] if parts else stripped
-                line_part = parts[1].strip() if len(parts) > 1 else ""
-                redacted_lines.append(f"  {file_part}, {line_part}")
-            elif stripped.startswith("Traceback") or stripped == "":
-                redacted_lines.append(line)
-            else:
-                if "Error" in stripped or "Exception" in stripped:
-                    exc_type = stripped.split(":")[0]
-                    redacted_lines.append(f"  {exc_type}: <redacted>")
-                else:
-                    redacted_lines.append("  <redacted>")
-        return "\n".join(redacted_lines)
+    def _redact_traceback(self, tb: Any) -> list[str]:
+        """Redact traceback to file paths and line numbers only — no variable values."""
+        if tb is None:
+            return []
+        frames = traceback.extract_tb(tb)
+        return [f"{f.filename}:{f.lineno} in {f.name}" for f in frames]
 
     def track(self, error: Exception, context: str = "") -> dict:
-        """Record an error with a redacted traceback."""
-        tb_str = traceback.format_exception(type(error), error, error.__traceback__)
-        raw_tb = "".join(tb_str)
-        redacted = self._redact_traceback(raw_tb)
+        """Record an error with a redacted traceback. Stores only error type, never str(error)."""
+        redacted = self._redact_traceback(error.__traceback__)
         entry = {
             "id": generate_id(),
             "timestamp": current_timestamp(),
             "error_type": type(error).__name__,
+            "message": type(error).__name__,
             "context": context,
-            "redacted_traceback": redacted,
+            "traceback_summary": redacted,
         }
         errors = self.storage.load("error_log")  # type: ignore[union-attr]
         errors.append(entry)

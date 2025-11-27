@@ -42,7 +42,7 @@ class TestContractManager:
                 "start_date": "2024-06-15T10:00:00Z",
             }
         )
-        with pytest.raises(ValueError, match="protected"):
+        with pytest.raises(ValidationError, match="protected"):
             mgr.update(record["id"], {"id": "hacked"})
 
     def test_update_unknown_fields(self, tmp_storage, default_config):
@@ -57,7 +57,7 @@ class TestContractManager:
                 "start_date": "2024-06-15T10:00:00Z",
             }
         )
-        with pytest.raises(ValueError, match="Unknown"):
+        with pytest.raises(ValidationError, match="Unknown"):
             mgr.update(record["id"], {"evil_field": "hack"})
 
     def test_string_length_validation(self, tmp_storage, default_config):
