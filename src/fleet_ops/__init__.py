@@ -37,3 +37,14 @@ from .fleet_reporting import FleetReportingManager  # noqa: F401, E402
 from .parts_procurement import PartsProcurementManager  # noqa: F401, E402
 from .service_contracts import ServiceContractsManager  # noqa: F401, E402
 from .vehicle_acquisition import VehicleAcquisitionManager  # noqa: F401, E402
+
+from .driver_onboarding import DriverOnboardingManager  # noqa: F401, E402
+from .equipment_calibration import EquipmentCalibrationManager  # noqa: F401, E402
+from .fleet_communications import FleetCommunicationsManager  # noqa: F401, E402
+from .fleet_documentation import FleetDocumentationManager  # noqa: F401, E402
+from .fleet_quality_assurance import FleetQualityAssuranceManager  # noqa: F401, E402
+from .fleet_risk_management import FleetRiskManagementManager  # noqa: F401, E402
+from .fleet_scheduling import FleetSchedulingManager  # noqa: F401, E402
+from .fuel_optimization import FuelOptimizationManager  # noqa: F401, E402
+from .incident_management import IncidentManagementManager  # noqa: F401, E402
+from .route_compliance import RouteComplianceManager  # noqa: F401, E402
