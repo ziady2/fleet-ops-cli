@@ -164,13 +164,23 @@ The `Storage` class provides JSON file-based persistence:
 - Automatic directory creation
 - Collection listing and deletion support
 
+### Infrastructure Modules
+
+The system includes four cross-cutting infrastructure modules integrated into the BaseManager:
+
+- **Structured Logging** (`logging_config.py`): `JsonFormatter` produces machine-parseable JSON log lines. `setup_logging()` configures handlers for console and file output. Every BaseManager instance holds a `self.logger` bound to the manager's class name, used for write operations and query tracing.
+- **Error Tracking** (`error_tracking.py`): `ErrorTracker` captures exceptions with fully redacted tracebacks — `_redact_traceback()` uses `traceback.extract_tb()` and returns only `filename:lineno in funcname` strings. Only the error type name is stored; error messages and variable values are never persisted.
+- **Metrics Collection** (`metrics.py`): `MetricsCollector` tracks counters, timers, and gauges. Integrated into `BaseManager._guarded_write()` to automatically count every mutation by collection and action type.
+- **Health Checks** (`health.py`): `HealthChecker` performs read-only storage verification — `_check_storage()` only reads `self.storage.load("_health_check")`, never writes. Returns structured health status for monitoring endpoints.
+
 ### Security Features
 
 - **Access control**: Every operation requires `secret_key` and `api_key`
 - **Rate limiting**: Configurable window and max request count
-- **Field protection**: Sensitive fields cannot be modified through `update()`
+- **Field protection**: PROTECTED_FIELDS (`id`, `created_at`, `updated_at`, `role`, `status`, `type`) cannot be modified through `update()`
+- **Unknown field rejection**: `update()` rejects fields not in `_allowed_fields()`
 - **Input validation**: String length limits prevent buffer-related issues
-- **Traceback redaction**: Error tracking redacts variable values from tracebacks
+- **Traceback redaction**: Error tracking stores error type only, never `str(error)` or variable values
 
 ## Configuration
 

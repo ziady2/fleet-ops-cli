@@ -5,6 +5,11 @@ from .constants import APP_NAME, APP_VERSION
 __version__ = APP_VERSION
 __app_name__ = APP_NAME
 
+from .error_tracking import ErrorTracker  # noqa: F401, E402
+from .health import HealthChecker  # noqa: F401, E402
+from .logging_config import JsonFormatter, setup_logging  # noqa: F401, E402
+from .metrics import MetricsCollector  # noqa: F401, E402
+
 from .communication_log import CommunicationLogManager  # noqa: F401, E402
 from .driver_payroll import DriverPayrollManager  # noqa: F401, E402
 from .driver_wellness import DriverWellnessManager  # noqa: F401, E402

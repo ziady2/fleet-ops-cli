@@ -1,5 +1,6 @@
 """Base manager providing CRUD, audit, rate limiting, and access control."""
 
+import logging
 import os
 import threading
 import time
@@ -19,6 +20,7 @@ class BaseManager:
     def __init__(self, storage: Any, config: dict | None = None) -> None:
         self.storage = storage
         self.config = config or {}
+        self.logger = logging.getLogger(self.__class__.__name__)
         self._rate_limit_lock = threading.Lock()
         self._rate_limit_timestamps: list[float] = []
         self._init_metrics()
@@ -55,10 +57,12 @@ class BaseManager:
     def _guarded_write(self, action: str, item_id: str = "") -> Generator[list, None, None]:
         self._check_access("write")
         self._check_rate_limit()
+        self.logger.info("Write operation: %s on %s", action, self._collection_name())
         self.metrics.increment(f"{self._collection_name()}.{action}")
         items = self.storage.load(self._collection_name())  # type: ignore[union-attr]
         yield items
         self.storage.save(self._collection_name(), items)  # type: ignore[union-attr]
+        self.logger.debug("Write completed: %s", action)
 
     def _build_audit_entry(self, action: str, item_id: str, details: dict) -> dict:
         from .utils import current_timestamp, generate_id
@@ -82,6 +86,7 @@ class BaseManager:
 
     def list_unbound(self, **kwargs: object) -> list[dict]:
         self._check_access("read")
+        self.logger.debug("Query: list_unbound on %s", self._collection_name())
         return self.storage.load(self._collection_name())  # type: ignore[union-attr]
 
     def get(self, item_id: str) -> dict | None:
