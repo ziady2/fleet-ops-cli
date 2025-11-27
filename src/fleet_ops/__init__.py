@@ -105,3 +105,15 @@ from .fleet_refrigeration_monitoring import FleetRefrigerationMonitoringManager 
 from .fleet_roadside_assistance import FleetRoadsideAssistanceManager  # noqa: F401, E402
 from .fleet_seasonal_planning import FleetSeasonalPlanningManager  # noqa: F401, E402
 from .fleet_weather_routing import FleetWeatherRoutingManager  # noqa: F401, E402
+
+# Batch 8
+from .fleet_benchmarking import FleetBenchmarkingManager  # noqa: F401, E402
+from .fleet_compliance_scoring import FleetComplianceScoringManager  # noqa: F401, E402
+from .fleet_customs_documentation import FleetCustomsDocumentationManager  # noqa: F401, E402
+from .fleet_fleet_sharing import FleetFleetSharingManager  # noqa: F401, E402
+from .fleet_geofencing import FleetGeofencingManager  # noqa: F401, E402
+from .fleet_last_mile import FleetLastMileManager  # noqa: F401, E402
+from .fleet_load_optimization import FleetLoadOptimizationManager  # noqa: F401, E402
+from .fleet_mobile_workshop import FleetMobileWorkshopManager  # noqa: F401, E402
+from .fleet_multi_modal_transport import FleetMultiModalTransportManager  # noqa: F401, E402
+from .fleet_vendor_audit import FleetVendorAuditManager  # noqa: F401, E402
