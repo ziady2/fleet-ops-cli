@@ -59,3 +59,14 @@ from .fleet_sustainability import FleetSustainabilityManager  # noqa: F401, E402
 from .fleet_utilization import FleetUtilizationManager  # noqa: F401, E402
 from .predictive_maintenance import PredictiveMaintenanceManager  # noqa: F401, E402
 from .supply_chain_visibility import SupplyChainVisibilityManager  # noqa: F401, E402
+
+from .cargo_tracking import CargoTrackingManager  # noqa: F401, E402
+from .dispatch_management import DispatchManagementManager  # noqa: F401, E402
+from .driver_compliance import DriverComplianceManager  # noqa: F401, E402
+from .fleet_asset_tracking import FleetAssetTrackingManager  # noqa: F401, E402
+from .fleet_audit_trail import FleetAuditTrailManager  # noqa: F401, E402
+from .fleet_cybersecurity import FleetCybersecurityManager  # noqa: F401, E402
+from .fleet_integration import FleetIntegrationManager  # noqa: F401, E402
+from .fleet_notifications import FleetNotificationsManager  # noqa: F401, E402
+from .fleet_operations_center import FleetOperationsCenterManager  # noqa: F401, E402
+from .telematics_analytics import TelematicsAnalyticsManager  # noqa: F401, E402
