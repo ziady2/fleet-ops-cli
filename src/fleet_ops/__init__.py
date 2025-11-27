@@ -197,3 +197,7 @@ from .fleet_compliance_risk_scorer import FleetComplianceRiskScorerManager  # no
 from .fleet_roi_calculator import FleetRoiCalculatorManager  # noqa: F401, E402
 from .fleet_fleet_valuation import FleetFleetValuationManager  # noqa: F401, E402
 from .fleet_demand_forecasting import FleetDemandForecastingManager  # noqa: F401, E402
+
+# Batch 17: Final modules
+from .fleet_break_even_analysis import FleetBreakEvenAnalysisManager  # noqa: F401, E402
+from .fleet_lifecycle_costing import FleetLifecycleCostingManager  # noqa: F401, E402
