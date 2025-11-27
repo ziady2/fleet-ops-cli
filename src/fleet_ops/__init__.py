@@ -201,3 +201,6 @@ from .fleet_demand_forecasting import FleetDemandForecastingManager  # noqa: F40
 # Batch 17: Final modules
 from .fleet_break_even_analysis import FleetBreakEvenAnalysisManager  # noqa: F401, E402
 from .fleet_lifecycle_costing import FleetLifecycleCostingManager  # noqa: F401, E402
+
+# Batch 18: Final module
+from .fleet_predictive_maintenance import FleetPredictiveMaintenanceManager  # noqa: F401, E402
