@@ -2,6 +2,7 @@
 
 import threading
 import time
+from typing import ClassVar
 
 
 class MetricsCollector:
@@ -86,3 +87,59 @@ class MetricsCollector:
             self._counters.clear()
             self._timers.clear()
             self._gauges.clear()
+
+    def get_metrics(self) -> dict:
+        """Return all metrics for registry aggregation."""
+        return self.snapshot()
+
+
+class MetricsRegistry:
+    """Singleton registry that aggregates metrics from all managers."""
+
+    _instance: ClassVar["MetricsRegistry | None"] = None
+    _lock: ClassVar[threading.Lock] = threading.Lock()
+
+    def __init__(self) -> None:
+        if not hasattr(self, "_collectors"):
+            self._collectors: dict[str, MetricsCollector] = {}
+
+    def __new__(cls) -> "MetricsRegistry":
+        with cls._lock:
+            if cls._instance is None:
+                cls._instance = super().__new__(cls)
+            return cls._instance
+
+    def register(self, name: str, collector: MetricsCollector) -> None:
+        """Register a named metrics collector."""
+        self._collectors[name] = collector
+
+    def unregister(self, name: str) -> None:
+        """Remove a named metrics collector."""
+        self._collectors.pop(name, None)
+
+    def get_collector(self, name: str) -> MetricsCollector | None:
+        """Get a specific collector by name."""
+        return self._collectors.get(name)
+
+    def get_all_metrics(self) -> dict[str, dict]:
+        """Aggregate metrics from all registered collectors."""
+        return {name: c.get_metrics() for name, c in self._collectors.items()}
+
+    def get_all_counters(self) -> dict[str, dict[str, int]]:
+        """Get counters from all registered collectors."""
+        result: dict[str, dict[str, int]] = {}
+        for name, collector in self._collectors.items():
+            snapshot = collector.snapshot()
+            if snapshot["counters"]:
+                result[name] = snapshot["counters"]
+        return result
+
+    def registered_names(self) -> list[str]:
+        """List all registered collector names."""
+        return list(self._collectors.keys())
+
+    @classmethod
+    def reset_instance(cls) -> None:
+        """Reset the singleton (for testing)."""
+        with cls._lock:
+            cls._instance = None

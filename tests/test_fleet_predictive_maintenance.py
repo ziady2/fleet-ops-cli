@@ -4,6 +4,8 @@ import math
 
 import pytest
 
+from fleet_ops.reliability_math import weibull_mean_life, weibull_reliability
+
 from fleet_ops.exceptions import NotFoundError, ValidationError
 from fleet_ops.fleet_predictive_maintenance import FleetPredictiveMaintenanceManager
 
@@ -145,13 +147,12 @@ class TestFleetPredictiveMaintenance:
             mgr.record_failure("fake-id", "overheat", 500)
 
     def test_weibull_math_correctness(self, tmp_storage, default_config):
-        mgr = FleetPredictiveMaintenanceManager(tmp_storage, default_config)
-        r = mgr._weibull_reliability(0, 2.0, 1000)
+        r = weibull_reliability(0, 2.0, 1000)
         assert r == pytest.approx(1.0)
-        r2 = mgr._weibull_reliability(1000, 2.0, 1000)
+        r2 = weibull_reliability(1000, 2.0, 1000)
         expected = math.exp(-1.0)
         assert r2 == pytest.approx(expected, abs=1e-6)
-        mttf = mgr._weibull_mean_life(2.0, 1000)
+        mttf = weibull_mean_life(2.0, 1000)
         assert mttf == pytest.approx(1000 * math.gamma(1.5), abs=1e-2)
 
     def test_negative_operating_hours_rejected(self, tmp_storage, default_config):

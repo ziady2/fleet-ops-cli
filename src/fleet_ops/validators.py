@@ -1,9 +1,32 @@
 """Input validation helpers for fleet operations."""
 
+import html
 import re
 
 from .constants import MAX_STRING_LENGTH
 from .exceptions import ValidationError
+
+_SCRIPT_TAG_RE = re.compile(r"<\s*script[^>]*>.*?<\s*/\s*script\s*>", re.IGNORECASE | re.DOTALL)
+_HTML_TAG_RE = re.compile(r"<[^>]+>")
+
+
+def sanitize_text(value: str) -> str:
+    """Strip HTML/script tags and escape special characters for safe storage."""
+    cleaned = _SCRIPT_TAG_RE.sub("", value)
+    cleaned = _HTML_TAG_RE.sub("", cleaned)
+    cleaned = html.escape(cleaned, quote=True)
+    return cleaned.strip()
+
+
+def sanitize_dict(data: dict, fields: set[str] | None = None) -> dict:
+    """Sanitize all string values in a dict (or specific fields only)."""
+    sanitized = {}
+    for key, val in data.items():
+        if isinstance(val, str) and (fields is None or key in fields):
+            sanitized[key] = sanitize_text(val)
+        else:
+            sanitized[key] = val
+    return sanitized
 
 
 def validate_required_fields(data: dict, required: set[str]) -> None:

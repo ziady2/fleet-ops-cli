@@ -2,13 +2,30 @@
 
 import argparse
 import sys
+import threading
+import time
 
 from . import __version__
 from .config import Config
-from .exceptions import ConfigurationError
+from .exceptions import ConfigurationError, RateLimitError
 from .health import HealthChecker
 from .logging_config import setup_logging
 from .storage import Storage
+
+_cli_rate_lock = threading.Lock()
+_cli_rate_timestamps: list[float] = []
+CLI_RATE_LIMIT_MAX = 100
+CLI_RATE_LIMIT_WINDOW = 60
+
+
+def _check_cli_rate_limit() -> None:
+    """Enforce rate limiting at the CLI entry point."""
+    with _cli_rate_lock:
+        now = time.time()
+        _cli_rate_timestamps[:] = [t for t in _cli_rate_timestamps if now - t < CLI_RATE_LIMIT_WINDOW]
+        if len(_cli_rate_timestamps) >= CLI_RATE_LIMIT_MAX:
+            raise RateLimitError("CLI rate limit exceeded (max 100 requests/minute)")
+        _cli_rate_timestamps.append(now)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -57,6 +74,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     logger = setup_logging(level=args.log_level)
+    try:
+        _check_cli_rate_limit()
+    except RateLimitError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
     try:
         app_config = Config()
         app_config.validate()

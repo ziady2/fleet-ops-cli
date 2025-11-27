@@ -5,7 +5,7 @@ import os
 import threading
 import time
 from contextlib import contextmanager
-from typing import Any, Generator
+from typing import Any, ClassVar, Generator
 
 from .constants import MIN_OFFSET
 from .exceptions import AuthenticationError, NotFoundError, RateLimitError, ValidationError
@@ -16,23 +16,25 @@ class BaseManager:
 
     COLLECTION_NAME: str | None = None
     PROTECTED_FIELDS: set[str] = {"id", "created_at", "updated_at", "role", "status", "type"}
+    _rate_limit_lock: ClassVar[threading.Lock] = threading.Lock()
+    _rate_limit_timestamps: ClassVar[dict[str, list[float]]] = {}
 
     def __init__(self, storage: Any, config: dict | None = None) -> None:
         self.storage = storage
         self.config = config or {}
         self.logger = logging.getLogger(self.__class__.__name__)
-        self._rate_limit_lock = threading.Lock()
-        self._rate_limit_timestamps: list[float] = []
         self._init_infrastructure()
 
     def _init_infrastructure(self) -> None:
         from .error_tracking import ErrorTracker
         from .health import HealthChecker
-        from .metrics import MetricsCollector
+        from .metrics import MetricsCollector, MetricsRegistry
 
         self.metrics = MetricsCollector()
         self.error_tracker = ErrorTracker(self.storage)
         self.health_checker = HealthChecker(self.storage)
+        registry = MetricsRegistry()
+        registry.register(type(self).__name__, self.metrics)
 
     def _collection_name(self) -> str:
         if not self.COLLECTION_NAME:
@@ -48,14 +50,18 @@ class BaseManager:
             raise AuthenticationError("API_KEY not configured")
 
     def _check_rate_limit(self) -> None:
-        with self._rate_limit_lock:
+        cls_name = type(self).__name__
+        with BaseManager._rate_limit_lock:
             now = time.time()
             window = self.config.get("rate_limit_window", 60)
             max_requests = self.config.get("rate_limit_max", 100)
-            self._rate_limit_timestamps = [t for t in self._rate_limit_timestamps if now - t < window]
-            if len(self._rate_limit_timestamps) >= max_requests:
+            timestamps = BaseManager._rate_limit_timestamps.get(cls_name, [])
+            timestamps = [t for t in timestamps if now - t < window]
+            if len(timestamps) >= max_requests:
+                BaseManager._rate_limit_timestamps[cls_name] = timestamps
                 raise RateLimitError("Rate limit exceeded")
-            self._rate_limit_timestamps.append(now)
+            timestamps.append(now)
+            BaseManager._rate_limit_timestamps[cls_name] = timestamps
 
     @contextmanager
     def _guarded_write(self, action: str, item_id: str = "") -> Generator[list, None, None]:

@@ -30,6 +30,8 @@ class Config:
         self.enable_metrics: bool = os.environ.get("ENABLE_METRICS", "true").lower() == "true"
         self.backup_enabled: bool = os.environ.get("BACKUP_ENABLED", "false").lower() == "true"
         self.backup_interval: int = int(os.environ.get("BACKUP_INTERVAL", "3600"))
+        origins_raw = os.environ.get("ALLOWED_ORIGINS", "")
+        self.allowed_origins: list[str] = [o.strip() for o in origins_raw.split(",") if o.strip()]
 
     def validate(self) -> None:
         """Validate that required configuration is present."""
@@ -61,4 +63,11 @@ class Config:
             "enable_metrics": self.enable_metrics,
             "backup_enabled": self.backup_enabled,
             "backup_interval": self.backup_interval,
+            "allowed_origins": self.allowed_origins,
         }
+
+    def is_origin_allowed(self, origin: str) -> bool:
+        """Check if the given origin is in the allowed list."""
+        if not self.allowed_origins:
+            return False
+        return origin in self.allowed_origins

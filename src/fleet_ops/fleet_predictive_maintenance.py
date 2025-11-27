@@ -1,14 +1,21 @@
-"""Fleet domain module: FleetPredictiveMaintenanceManager.
-
-Implements failure probability modeling using Weibull distribution,
-remaining useful life estimation, maintenance cost optimization,
-component reliability curves, and preventive vs corrective cost analysis.
-"""
+"""Fleet predictive maintenance: Weibull reliability, RUL, cost optimization."""
 
 import math
 
 from .base_manager import BaseManager
 from .exceptions import NotFoundError, ValidationError
+from .reliability_math import (
+    optimal_replacement_interval,
+    remaining_useful_life,
+    weibull_failure_probability,
+    weibull_hazard_rate,
+    weibull_mean_life,
+    weibull_median_life,
+    weibull_mode,
+    weibull_pdf,
+    weibull_reliability,
+    weibull_variance,
+)
 from .utils import current_timestamp
 
 
@@ -88,168 +95,6 @@ class FleetPredictiveMaintenanceManager(BaseManager):
             "tags",
         }
 
-    def _weibull_reliability(self, t: float, shape: float, scale: float) -> float:
-        """Calculate Weibull reliability R(t) = exp(-(t/scale)^shape).
-
-        R(t) is the probability that the component survives beyond time t.
-        """
-        if t < 0 or scale <= 0 or shape <= 0:
-            return 0.0
-        exponent = (t / scale) ** shape
-        return math.exp(-exponent)
-
-    def _weibull_failure_probability(self, t: float, shape: float, scale: float) -> float:
-        """Calculate Weibull cumulative failure probability F(t) = 1 - R(t)."""
-        return 1.0 - self._weibull_reliability(t, shape, scale)
-
-    def _weibull_hazard_rate(self, t: float, shape: float, scale: float) -> float:
-        """Calculate Weibull instantaneous hazard rate h(t) = (shape/scale)*(t/scale)^(shape-1).
-
-        The hazard rate gives the instantaneous rate of failure at time t,
-        conditional on survival to that time.
-        """
-        if t <= 0 or scale <= 0 or shape <= 0:
-            return 0.0
-        return (shape / scale) * ((t / scale) ** (shape - 1))
-
-    def _weibull_pdf(self, t: float, shape: float, scale: float) -> float:
-        """Calculate Weibull probability density function f(t).
-
-        f(t) = (shape/scale) * (t/scale)^(shape-1) * exp(-(t/scale)^shape)
-        """
-        if t <= 0 or scale <= 0 or shape <= 0:
-            return 0.0
-        return self._weibull_hazard_rate(t, shape, scale) * self._weibull_reliability(t, shape, scale)
-
-    def _weibull_mean_life(self, shape: float, scale: float) -> float:
-        """Calculate Weibull mean time to failure (MTTF) = scale * Gamma(1 + 1/shape).
-
-        Uses the Stirling approximation for the gamma function when shape > 0.
-        """
-        if shape <= 0 or scale <= 0:
-            return 0.0
-        return scale * math.gamma(1.0 + 1.0 / shape)
-
-    def _weibull_median_life(self, shape: float, scale: float) -> float:
-        """Calculate Weibull median life = scale * (ln(2))^(1/shape)."""
-        if shape <= 0 or scale <= 0:
-            return 0.0
-        return scale * (math.log(2.0) ** (1.0 / shape))
-
-    def _weibull_mode(self, shape: float, scale: float) -> float:
-        """Calculate Weibull mode = scale * ((shape-1)/shape)^(1/shape) for shape>1."""
-        if shape <= 1 or scale <= 0:
-            return 0.0
-        return scale * (((shape - 1.0) / shape) ** (1.0 / shape))
-
-    def _weibull_variance(self, shape: float, scale: float) -> float:
-        """Calculate Weibull variance = scale^2 * [Gamma(1+2/shape) - Gamma(1+1/shape)^2]."""
-        if shape <= 0 or scale <= 0:
-            return 0.0
-        g1 = math.gamma(1.0 + 1.0 / shape)
-        g2 = math.gamma(1.0 + 2.0 / shape)
-        return (scale**2) * (g2 - g1**2)
-
-    def _remaining_useful_life(
-        self, current_hours: float, shape: float, scale: float, confidence: float = 0.90
-    ) -> float:
-        """Estimate remaining useful life (RUL) at given confidence level.
-
-        Uses conditional reliability: given survival to current_hours,
-        find additional time t_add such that R(current+t_add)/R(current) = 1-confidence.
-        Solved as: t_add = scale * (-ln(1-confidence) + (current/scale)^shape)^(1/shape) - current
-        """
-        if shape <= 0 or scale <= 0 or confidence <= 0 or confidence >= 1:
-            return 0.0
-        if current_hours < 0:
-            current_hours = 0
-        r_current = self._weibull_reliability(current_hours, shape, scale)
-        if r_current <= 0:
-            return 0.0
-        target_reliability = r_current * (1.0 - confidence)
-        if target_reliability <= 0:
-            return 0.0
-        inner = -math.log(target_reliability)
-        if inner < 0:
-            return 0.0
-        t_total = scale * (inner ** (1.0 / shape))
-        rul = t_total - current_hours
-        return max(0.0, rul)
-
-    def _optimal_replacement_interval(
-        self,
-        shape: float,
-        scale: float,
-        preventive_cost: float,
-        corrective_cost: float,
-    ) -> dict:
-        """Find the optimal preventive replacement interval that minimizes cost per unit time.
-
-        Uses the age-replacement policy: minimize C(t) = Cp*R(t) + Cc*F(t) over interval [0, t].
-        Cost rate = [Cp*R(t) + Cc*(1-R(t))] / integral_0^t R(u) du.
-
-        Uses numerical search over candidate intervals.
-        """
-        if shape <= 0 or scale <= 0:
-            return {"error": "Invalid Weibull parameters"}
-        if preventive_cost < 0 or corrective_cost < 0:
-            return {"error": "Costs cannot be negative"}
-        if preventive_cost >= corrective_cost:
-            return {
-                "optimal_interval": float("inf"),
-                "strategy": "run_to_failure",
-                "reason": "Preventive cost >= corrective cost, run-to-failure is optimal",
-                "cost_rate_rtf": (
-                    corrective_cost / self._weibull_mean_life(shape, scale)
-                    if self._weibull_mean_life(shape, scale) > 0
-                    else 0
-                ),
-            }
-        if shape <= 1.0:
-            mttf = self._weibull_mean_life(shape, scale)
-            return {
-                "optimal_interval": float("inf"),
-                "strategy": "run_to_failure",
-                "reason": "shape <= 1 means constant or decreasing failure rate",
-                "cost_rate_rtf": corrective_cost / mttf if mttf > 0 else 0,
-            }
-        best_interval = 0.0
-        best_cost_rate = float("inf")
-        num_steps = 500
-        max_t = scale * 3.0
-        step = max_t / num_steps
-        for i in range(1, num_steps + 1):
-            t = i * step
-            r_t = self._weibull_reliability(t, shape, scale)
-            f_t = 1.0 - r_t
-            numerator = preventive_cost * r_t + corrective_cost * f_t
-            integral_steps = 50
-            dt = t / integral_steps
-            integral = 0.0
-            for j in range(integral_steps):
-                u_left = j * dt
-                u_right = (j + 1) * dt
-                r_left = self._weibull_reliability(u_left, shape, scale)
-                r_right = self._weibull_reliability(u_right, shape, scale)
-                integral += (r_left + r_right) * dt / 2.0
-            if integral <= 0:
-                continue
-            cost_rate = numerator / integral
-            if cost_rate < best_cost_rate:
-                best_cost_rate = cost_rate
-                best_interval = t
-        mttf = self._weibull_mean_life(shape, scale)
-        rtf_cost_rate = corrective_cost / mttf if mttf > 0 else float("inf")
-        savings_pct = ((rtf_cost_rate - best_cost_rate) / rtf_cost_rate * 100) if rtf_cost_rate > 0 else 0
-        return {
-            "optimal_interval_hours": round(best_interval, 1),
-            "optimal_cost_rate_per_hour": round(best_cost_rate, 4),
-            "run_to_failure_cost_rate": round(rtf_cost_rate, 4),
-            "savings_vs_rtf_pct": round(savings_pct, 2),
-            "strategy": "preventive_replacement",
-            "reliability_at_replacement": round(self._weibull_reliability(best_interval, shape, scale), 4),
-        }
-
     def calculate_failure_probability(self, record_id: str) -> dict:
         """Calculate comprehensive failure probability analysis for a component."""
         item = self.get(record_id)
@@ -264,18 +109,18 @@ class FleetPredictiveMaintenanceManager(BaseManager):
             shape = self.DEFAULT_WEIBULL_SHAPE
         if not isinstance(scale, (int, float)) or scale <= 0:
             scale = self.DEFAULT_WEIBULL_SCALE
-        reliability = self._weibull_reliability(hours, shape, scale)
-        failure_prob = self._weibull_failure_probability(hours, shape, scale)
-        hazard = self._weibull_hazard_rate(hours, shape, scale)
-        pdf_val = self._weibull_pdf(hours, shape, scale)
-        mttf = self._weibull_mean_life(shape, scale)
-        median_life = self._weibull_median_life(shape, scale)
-        mode_life = self._weibull_mode(shape, scale)
-        variance = self._weibull_variance(shape, scale)
+        reliability = weibull_reliability(hours, shape, scale)
+        failure_prob = weibull_failure_probability(hours, shape, scale)
+        hazard = weibull_hazard_rate(hours, shape, scale)
+        pdf_val = weibull_pdf(hours, shape, scale)
+        mttf = weibull_mean_life(shape, scale)
+        median_life = weibull_median_life(shape, scale)
+        mode_life = weibull_mode(shape, scale)
+        variance = weibull_variance(shape, scale)
         std_dev = math.sqrt(variance) if variance >= 0 else 0.0
         rul_estimates = {}
         for conf in self.CONFIDENCE_LEVELS:
-            rul = self._remaining_useful_life(hours, shape, scale, conf)
+            rul = remaining_useful_life(hours, shape, scale, conf)
             rul_estimates[f"rul_{int(conf * 100)}pct"] = round(rul, 1)
         risk_level = "low"
         if failure_prob > 0.7:
@@ -316,19 +161,16 @@ class FleetPredictiveMaintenanceManager(BaseManager):
             shape = self.DEFAULT_WEIBULL_SHAPE
         if not isinstance(scale, (int, float)) or scale <= 0:
             scale = self.DEFAULT_WEIBULL_SCALE
-        if num_points < 5:
-            num_points = 5
-        if num_points > 100:
-            num_points = 100
+        num_points = max(5, min(num_points, 100))
         max_t = scale * 2.5
         step = max_t / num_points
         curve_points = []
         for i in range(num_points + 1):
             t = i * step
-            r = self._weibull_reliability(t, shape, scale)
+            r = weibull_reliability(t, shape, scale)
             f = 1.0 - r
-            h = self._weibull_hazard_rate(t, shape, scale)
-            pdf_val = self._weibull_pdf(t, shape, scale)
+            h = weibull_hazard_rate(t, shape, scale)
+            pdf_val = weibull_pdf(t, shape, scale)
             curve_points.append(
                 {
                     "hours": round(t, 1),
@@ -377,8 +219,8 @@ class FleetPredictiveMaintenanceManager(BaseManager):
             repair_hours = 8
         total_corrective = corr_cost + (downtime_cost * repair_hours)
         total_preventive = prev_cost + (downtime_cost * repair_hours * 0.3)
-        optimal = self._optimal_replacement_interval(shape, scale, total_preventive, total_corrective)
-        mttf = self._weibull_mean_life(shape, scale)
+        optimal = optimal_replacement_interval(shape, scale, total_preventive, total_corrective)
+        mttf = weibull_mean_life(shape, scale)
         annual_hours = 2000
         if mttf > 0:
             expected_failures_per_year = annual_hours / mttf
@@ -390,7 +232,7 @@ class FleetPredictiveMaintenanceManager(BaseManager):
             if opt_interval > 0:
                 replacements_per_year = annual_hours / opt_interval
                 pm_annual_cost = replacements_per_year * total_preventive
-                residual_failure_rate = self._weibull_failure_probability(opt_interval, shape, scale)
+                residual_failure_rate = weibull_failure_probability(opt_interval, shape, scale)
                 residual_failures = replacements_per_year * residual_failure_rate
                 pm_annual_cost += residual_failures * total_corrective
             else:
@@ -438,9 +280,9 @@ class FleetPredictiveMaintenanceManager(BaseManager):
                 shape = self.DEFAULT_WEIBULL_SHAPE
             if not isinstance(scale, (int, float)) or scale <= 0:
                 scale = self.DEFAULT_WEIBULL_SCALE
-            reliability = self._weibull_reliability(hours, shape, scale)
+            reliability = weibull_reliability(hours, shape, scale)
             failure_prob = 1.0 - reliability
-            rul = self._remaining_useful_life(hours, shape, scale, 0.90)
+            rul = remaining_useful_life(hours, shape, scale, 0.90)
             total_reliability += reliability
             total_rul_90 += rul
             components_analyzed += 1
@@ -512,18 +354,18 @@ class FleetPredictiveMaintenanceManager(BaseManager):
         downtime_total = downtime_cost * repair_hours
         total_corrective = corr_cost + downtime_total
         total_preventive = prev_cost + (downtime_total * 0.3)
-        mttf = self._weibull_mean_life(shape, scale)
+        mttf = weibull_mean_life(shape, scale)
         annual_hours = 2000
         failures_per_year = annual_hours / mttf if mttf > 0 else 0
         corrective_annual = failures_per_year * total_corrective
         corrective_availability = 1.0 - (failures_per_year * repair_hours / annual_hours) if annual_hours > 0 else 0
-        optimal = self._optimal_replacement_interval(shape, scale, total_preventive, total_corrective)
+        optimal = optimal_replacement_interval(shape, scale, total_preventive, total_corrective)
         opt_interval = optimal.get("optimal_interval_hours", mttf)
         if not isinstance(opt_interval, (int, float)) or opt_interval <= 0:
             opt_interval = mttf if mttf > 0 else annual_hours
         pm_replacements = annual_hours / opt_interval if opt_interval > 0 else 0
         pm_annual = pm_replacements * total_preventive
-        residual_fail = self._weibull_failure_probability(opt_interval, shape, scale)
+        residual_fail = weibull_failure_probability(opt_interval, shape, scale)
         pm_annual += pm_replacements * residual_fail * total_corrective
         pm_downtime_hours = pm_replacements * repair_hours * 0.3
         pm_availability = 1.0 - (pm_downtime_hours / annual_hours) if annual_hours > 0 else 0
@@ -586,12 +428,7 @@ class FleetPredictiveMaintenanceManager(BaseManager):
         return item
 
     def spare_parts_demand_forecast(self, lead_time_days: int = 14, service_level: float = 0.95) -> list[dict]:
-        """Forecast spare parts demand using Poisson distribution and safety stock.
-
-        For each component type, estimates expected failures during lead time
-        using fleet-wide failure rates, then calculates reorder point and
-        safety stock using the inverse Poisson CDF approximation.
-        """
+        """Forecast spare parts demand via Poisson distribution and safety stock."""
         items = self.list_unbound()
         if not items:
             return []

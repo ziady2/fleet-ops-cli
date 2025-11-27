@@ -1,6 +1,14 @@
 import pytest
 
+from fleet_ops.base_manager import BaseManager
+from fleet_ops.metrics import MetricsRegistry
 from fleet_ops.storage import Storage
+
+
+@pytest.fixture(autouse=True)
+def _clear_shared_state():
+    BaseManager._rate_limit_timestamps.clear()
+    MetricsRegistry.reset_instance()
 
 
 @pytest.fixture
