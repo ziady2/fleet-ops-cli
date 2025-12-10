@@ -1,7 +1,7 @@
 """Manager for driver schedules operations."""
 
 from .base_manager import BaseManager
-from .exceptions import NotFoundError, ValidationError
+from .exceptions import NotFoundError, SchedulingConflictError, ValidationError
 
 
 class DriverSchedulingManager(BaseManager):
@@ -65,16 +65,18 @@ class DriverSchedulingManager(BaseManager):
     def get_conflicts(self, driver_id: str) -> list:
         """Get scheduling conflicts for a driver."""
         items = self.list_unbound()
-        driver_schedules = [
-            s for s in items if s.get("driver_id") == driver_id
-        ]
+        driver_schedules = [s for s in items if s.get("driver_id") == driver_id]
         conflicts = []
         for i, s1 in enumerate(driver_schedules):
             for s2 in driver_schedules[i + 1 :]:
-                if s1.get("shift_start", "") < s2.get(
-                    "shift_end", ""
-                ) and s1.get("shift_end", "") > s2.get("shift_start", ""):
-                    conflicts.append(
-                        {"schedule_1": s1["id"], "schedule_2": s2["id"]}
-                    )
+                if s1.get("shift_start", "") < s2.get("shift_end", "") and s1.get("shift_end", "") > s2.get(
+                    "shift_start", ""
+                ):
+                    conflicts.append({"schedule_1": s1["id"], "schedule_2": s2["id"]})
         return conflicts
+
+    def check_no_conflicts(self, driver_id: str) -> None:
+        """Raise SchedulingConflictError if the driver has scheduling conflicts."""
+        conflicts = self.get_conflicts(driver_id)
+        if conflicts:
+            raise SchedulingConflictError(f"Driver {driver_id} has {len(conflicts)} scheduling conflict(s)")

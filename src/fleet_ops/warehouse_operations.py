@@ -75,8 +75,4 @@ class WarehouseOperationsManager(BaseManager):
     def get_low_stock(self) -> list:
         """Get items below reorder level."""
         items = self.list_unbound()
-        return [
-            i
-            for i in items
-            if i.get("quantity", 0) <= i.get("reorder_level", 0)
-        ]
+        return [i for i in items if i.get("quantity", 0) <= i.get("reorder_level", 0)]

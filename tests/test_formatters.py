@@ -77,10 +77,7 @@ class TestFormatters:
         assert "count: 5" in result
 
     def test_format_timestamp(self):
-        assert (
-            format_timestamp("2025-01-15T10:30:00+00:00")
-            == "2025-01-15 10:30:00"
-        )
+        assert format_timestamp("2025-01-15T10:30:00+00:00") == "2025-01-15 10:30:00"
         assert format_timestamp("") == "N/A"
 
     def test_format_timestamp_with_ms(self):

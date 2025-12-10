@@ -49,15 +49,11 @@ class DeliveryTrackingManager(BaseManager):
             "weight_kg",
         }
 
-    def update_delivery_status(
-        self, delivery_id: str, new_status: str
-    ) -> dict:
+    def update_delivery_status(self, delivery_id: str, new_status: str) -> dict:
         """Update the delivery status."""
         from .utils import current_timestamp
 
-        with self._guarded_write(
-            "update_delivery_status", delivery_id
-        ) as items:
+        with self._guarded_write("update_delivery_status", delivery_id) as items:
             delivery = next((d for d in items if d["id"] == delivery_id), None)
             if not delivery:
                 raise NotFoundError(f"Delivery {delivery_id} not found")
@@ -73,9 +69,7 @@ class DeliveryTrackingManager(BaseManager):
     def get_by_tracking(self, tracking_number: str) -> list:
         """Get records by tracking_number."""
         items = self.list_unbound()
-        return [
-            i for i in items if i.get("tracking_number") == tracking_number
-        ]
+        return [i for i in items if i.get("tracking_number") == tracking_number]
 
     def get_by_driver(self, driver_id: str) -> list:
         """Get records by driver_id."""

@@ -72,13 +72,6 @@ class InsuranceManagementManager(BaseManager):
         """Get records expiring within the given number of days."""
         from datetime import datetime, timedelta, timezone
 
-        cutoff = (
-            datetime.now(timezone.utc) + timedelta(days=days)
-        ).isoformat()
+        cutoff = (datetime.now(timezone.utc) + timedelta(days=days)).isoformat()
         items = self.list_unbound()
-        return [
-            r
-            for r in items
-            if r.get("expiry_date", "") <= cutoff
-            and r.get("expiry_date", "") > ""
-        ]
+        return [r for r in items if r.get("expiry_date", "") <= cutoff and r.get("expiry_date", "") > ""]

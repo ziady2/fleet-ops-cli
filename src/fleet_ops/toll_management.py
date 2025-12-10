@@ -53,11 +53,7 @@ class TollManagementManager(BaseManager):
     def get_total_tolls(self, vehicle_id: str) -> float:
         """Get total toll costs for a vehicle."""
         items = self.list_unbound()
-        return sum(
-            r.get("amount", 0)
-            for r in items
-            if r.get("vehicle_id") == vehicle_id
-        )
+        return sum(r.get("amount", 0) for r in items if r.get("vehicle_id") == vehicle_id)
 
     def add_transponder(self, record_id: str, transponder_id: str) -> dict:
         """Add a transponder to a toll record."""

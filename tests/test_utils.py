@@ -1,11 +1,6 @@
 import pytest
 
-from fleet_ops.utils import (
-    current_timestamp,
-    generate_id,
-    parse_date,
-    truncate_string,
-)
+from fleet_ops.utils import current_timestamp, generate_id, parse_date, truncate_string
 
 
 class TestUtils:

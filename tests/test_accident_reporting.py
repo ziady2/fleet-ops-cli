@@ -1,7 +1,7 @@
 import pytest
 
 from fleet_ops.accident_reporting import AccidentReportingManager
-from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.exceptions import AuthenticationError, NotFoundError, ValidationError
 
 
 class TestAccidentReporting:
@@ -137,7 +137,7 @@ class TestAccidentReporting:
 
     def test_access_denied(self, tmp_storage):
         mgr = AccidentReportingManager(tmp_storage, {})
-        with pytest.raises(PermissionError):
+        with pytest.raises(AuthenticationError):
             mgr.list_items()
 
     def test_list_items(self, tmp_storage, default_config):

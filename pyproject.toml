@@ -37,12 +37,12 @@ Issues = "https://github.com/ziady2/fleet-ops-cli/issues"
 where = ["src"]
 
 [tool.black]
-line-length = 79
+line-length = 120
 target-version = ["py310", "py311", "py312"]
 
 [tool.isort]
 profile = "black"
-line_length = 79
+line_length = 120
 
 [tool.mypy]
 python_version = "3.12"

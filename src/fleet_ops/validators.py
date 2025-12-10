@@ -29,14 +29,10 @@ def validate_positive_number(value: float | int, field_name: str) -> None:
         raise ValidationError(f"{field_name} cannot be negative")
 
 
-def validate_enum(
-    value: str, field_name: str, allowed: tuple[str, ...]
-) -> None:
+def validate_enum(value: str, field_name: str, allowed: tuple[str, ...]) -> None:
     """Raise ValidationError if value is not in allowed set."""
     if value not in allowed:
-        raise ValidationError(
-            f"Invalid {field_name}: {value}. Must be one of {allowed}"
-        )
+        raise ValidationError(f"Invalid {field_name}: {value}. Must be one of {allowed}")
 
 
 def validate_plate_number(plate: str) -> None:
@@ -55,10 +51,6 @@ def validate_email(email: str) -> None:
 def validate_coordinates(lat: float, lon: float) -> None:
     """Validate geographic coordinates."""
     if not (-90 <= lat <= 90):
-        raise ValidationError(
-            f"Latitude must be between -90 and 90, got {lat}"
-        )
+        raise ValidationError(f"Latitude must be between -90 and 90, got {lat}")
     if not (-180 <= lon <= 180):
-        raise ValidationError(
-            f"Longitude must be between -180 and 180, got {lon}"
-        )
+        raise ValidationError(f"Longitude must be between -180 and 180, got {lon}")

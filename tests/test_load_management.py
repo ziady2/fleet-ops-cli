@@ -1,6 +1,6 @@
 import pytest
 
-from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.exceptions import AuthenticationError, NotFoundError, ValidationError
 from fleet_ops.load_management import LoadManagementManager
 
 
@@ -137,7 +137,7 @@ class TestLoadManagement:
 
     def test_access_denied(self, tmp_storage):
         mgr = LoadManagementManager(tmp_storage, {})
-        with pytest.raises(PermissionError):
+        with pytest.raises(AuthenticationError):
             mgr.list_items()
 
     def test_list_items(self, tmp_storage, default_config):

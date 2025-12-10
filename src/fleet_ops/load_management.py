@@ -67,8 +67,4 @@ class LoadManagementManager(BaseManager):
     def get_overweight_loads(self, max_weight: float) -> list:
         """Get loads exceeding the given weight."""
         items = self.list_unbound()
-        return [
-            l_item
-            for l_item in items
-            if l_item.get("weight_kg", 0) > max_weight
-        ]
+        return [l_item for l_item in items if l_item.get("weight_kg", 0) > max_weight]

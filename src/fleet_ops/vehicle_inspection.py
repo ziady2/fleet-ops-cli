@@ -55,9 +55,7 @@ class VehicleInspectionManager(BaseManager):
         from .utils import current_timestamp
 
         with self._guarded_write("record_result", inspection_id) as items:
-            inspection = next(
-                (i for i in items if i["id"] == inspection_id), None
-            )
+            inspection = next((i for i in items if i["id"] == inspection_id), None)
             if not inspection:
                 raise NotFoundError(f"Inspection {inspection_id} not found")
             inspection["result"] = result

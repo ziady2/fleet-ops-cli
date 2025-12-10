@@ -74,9 +74,4 @@ class FreightBillingManager(BaseManager):
 
         now = current_timestamp()
         items = self.list_unbound()
-        return [
-            i
-            for i in items
-            if i.get("due_date", "") < now
-            and i.get("payment_status") != "paid"
-        ]
+        return [i for i in items if i.get("due_date", "") < now and i.get("payment_status") != "paid"]

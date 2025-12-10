@@ -52,9 +52,7 @@ class RouteOptimizationManager(BaseManager):
     def get_best_optimizations(self, min_score: float = 0.8) -> list:
         """Get optimizations above a minimum score."""
         items = self.list_unbound()
-        return [
-            o for o in items if o.get("optimization_score", 0) >= min_score
-        ]
+        return [o for o in items if o.get("optimization_score", 0) >= min_score]
 
     def recalculate(self, optimization_id: str, new_algorithm: str) -> dict:
         """Recalculate optimization with a different algorithm."""
@@ -66,9 +64,7 @@ class RouteOptimizationManager(BaseManager):
                 None,
             )
             if not optimization:
-                raise NotFoundError(
-                    f"Optimization {optimization_id} not found"
-                )
+                raise NotFoundError(f"Optimization {optimization_id} not found")
             optimization["algorithm"] = new_algorithm
             optimization["updated_at"] = current_timestamp()
         self._audit(

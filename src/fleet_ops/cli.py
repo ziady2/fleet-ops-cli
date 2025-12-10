@@ -37,9 +37,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("health", help="Run health checks")
     list_cmd = sub.add_parser("list", help="List records")
     list_cmd.add_argument("collection", help="Collection name")
-    list_cmd.add_argument(
-        "--offset", type=int, default=0, help="Pagination offset"
-    )
+    list_cmd.add_argument("--offset", type=int, default=0, help="Pagination offset")
     list_cmd.add_argument("--limit", type=int, default=50, help="Page size")
     sub.add_parser("collections", help="List all collections")
     export_cmd = sub.add_parser("export", help="Export data")
