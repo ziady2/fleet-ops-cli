@@ -3,6 +3,7 @@
 import csv
 import io
 import json
+import os
 
 from .exceptions import ExportError
 
@@ -30,10 +31,13 @@ def export_to_json(items: list[dict], pretty: bool = True) -> str:
 
 
 def write_export_file(content: str, file_path: str) -> str:
-    """Write exported content to a file."""
+    """Write exported content to a file with path traversal protection."""
+    if ".." in file_path:
+        raise ExportError("Path traversal detected in export path")
+    normalized = os.path.normpath(file_path)
     try:
-        with open(file_path, "w", encoding="utf-8") as f:
+        with open(normalized, "w", encoding="utf-8") as f:
             f.write(content)
-        return file_path
+        return normalized
     except OSError as exc:
         raise ExportError(f"Failed to write export file: {exc}") from exc

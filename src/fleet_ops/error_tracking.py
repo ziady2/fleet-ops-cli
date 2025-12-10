@@ -34,9 +34,7 @@ class ErrorTracker:
 
     def track(self, error: Exception, context: str = "") -> dict:
         """Record an error with a redacted traceback."""
-        tb_str = traceback.format_exception(
-            type(error), error, error.__traceback__
-        )
+        tb_str = traceback.format_exception(type(error), error, error.__traceback__)
         raw_tb = "".join(tb_str)
         redacted = self._redact_traceback(raw_tb)
         entry = {

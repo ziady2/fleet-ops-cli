@@ -3,6 +3,7 @@
 import csv
 import io
 import json
+import os
 
 from .exceptions import ImportError_
 
@@ -37,9 +38,12 @@ def import_from_json(content: str) -> list[dict]:
 
 
 def read_import_file(file_path: str) -> str:
-    """Read the content of an import file."""
+    """Read content from a file for import with path traversal protection."""
+    if ".." in file_path:
+        raise ImportError_("Path traversal detected in import path")
+    normalized = os.path.normpath(file_path)
     try:
-        with open(file_path, "r", encoding="utf-8") as f:
+        with open(normalized, "r", encoding="utf-8") as f:
             return f.read()
     except FileNotFoundError as exc:
         raise ImportError_(f"File not found: {file_path}") from exc

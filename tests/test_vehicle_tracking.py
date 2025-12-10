@@ -1,6 +1,6 @@
 import pytest
 
-from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.exceptions import AuthenticationError, AuthorizationError, DuplicateError, NotFoundError, ValidationError
 from fleet_ops.vehicle_tracking import VehicleTrackingManager
 
 
@@ -150,7 +150,7 @@ class TestVehicleTracking:
 
     def test_access_denied(self, tmp_storage):
         mgr = VehicleTrackingManager(tmp_storage, {})
-        with pytest.raises(PermissionError):
+        with pytest.raises(AuthenticationError):
             mgr.list_items()
 
     def test_list_items(self, tmp_storage, default_config):
@@ -165,3 +165,41 @@ class TestVehicleTracking:
         )
         items = mgr.list_items()
         assert len(items) == 1
+
+    def test_create_unique_duplicate(self, tmp_storage, default_config):
+        mgr = VehicleTrackingManager(tmp_storage, default_config)
+        mgr.create_unique(
+            {
+                "plate_number": "ABC-123",
+                "vehicle_type": "truck",
+                "make": "Ford",
+                "model": "F-150",
+            }
+        )
+        with pytest.raises(DuplicateError, match="already exists"):
+            mgr.create_unique(
+                {
+                    "plate_number": "ABC-123",
+                    "vehicle_type": "van",
+                    "make": "Toyota",
+                    "model": "HiAce",
+                }
+            )
+
+    def test_decommission_viewer_blocked(self, tmp_storage):
+        config = {
+            "secret_key": "test-secret-key-12345",
+            "api_key": "test-api-key-67890",
+            "role": "viewer",
+        }
+        mgr = VehicleTrackingManager(tmp_storage, config)
+        v = mgr.create(
+            {
+                "plate_number": "X",
+                "vehicle_type": "car",
+                "make": "A",
+                "model": "B",
+            }
+        )
+        with pytest.raises(AuthorizationError, match="Viewers"):
+            mgr.decommission(v["id"], "old")

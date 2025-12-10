@@ -620,9 +620,7 @@ class TestLoadManagementCoverage:
 
 class TestMaintenanceSchedulingCoverage:
     def test_validation(self, tmp_storage, default_config):
-        from fleet_ops.maintenance_scheduling import (
-            MaintenanceSchedulingManager,
-        )
+        from fleet_ops.maintenance_scheduling import MaintenanceSchedulingManager
 
         m = _mgr(MaintenanceSchedulingManager, tmp_storage, default_config)
         d = {**VALID_DATA["maintenance_scheduling"], "facility": "X" * 300}
@@ -630,18 +628,14 @@ class TestMaintenanceSchedulingCoverage:
             m.create(d)
 
     def test_get_by_vehicle(self, tmp_storage, default_config):
-        from fleet_ops.maintenance_scheduling import (
-            MaintenanceSchedulingManager,
-        )
+        from fleet_ops.maintenance_scheduling import MaintenanceSchedulingManager
 
         m = _mgr(MaintenanceSchedulingManager, tmp_storage, default_config)
         m.create(VALID_DATA["maintenance_scheduling"])
         assert len(m.get_by_vehicle("v1")) == 1
 
     def test_get_overdue(self, tmp_storage, default_config):
-        from fleet_ops.maintenance_scheduling import (
-            MaintenanceSchedulingManager,
-        )
+        from fleet_ops.maintenance_scheduling import MaintenanceSchedulingManager
 
         m = _mgr(MaintenanceSchedulingManager, tmp_storage, default_config)
         m.create(VALID_DATA["maintenance_scheduling"])

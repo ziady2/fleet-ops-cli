@@ -2,11 +2,7 @@
 
 from typing import Any
 
-from .constants import (
-    HEALTH_STATUS_DEGRADED,
-    HEALTH_STATUS_OK,
-    HEALTH_STATUS_UNHEALTHY,
-)
+from .constants import HEALTH_STATUS_DEGRADED, HEALTH_STATUS_OK, HEALTH_STATUS_UNHEALTHY
 
 
 class HealthChecker:
@@ -33,9 +29,7 @@ class HealthChecker:
         for name in collections:
             try:
                 self.storage.load(name)  # type: ignore[union-attr]
-                results.append(
-                    {"collection": name, "status": HEALTH_STATUS_OK}
-                )
+                results.append({"collection": name, "status": HEALTH_STATUS_OK})
             except Exception:
                 results.append(
                     {
@@ -54,9 +48,7 @@ class HealthChecker:
         all_ok = storage_result["status"] == HEALTH_STATUS_OK and all(
             r["status"] == HEALTH_STATUS_OK for r in collection_results
         )
-        any_unhealthy = storage_result[
-            "status"
-        ] == HEALTH_STATUS_UNHEALTHY or any(
+        any_unhealthy = storage_result["status"] == HEALTH_STATUS_UNHEALTHY or any(
             r["status"] == HEALTH_STATUS_UNHEALTHY for r in collection_results
         )
         if all_ok:

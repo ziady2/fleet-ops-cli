@@ -42,9 +42,7 @@ class RoutePlanningManager(BaseManager):
             "waypoints",
         }
 
-    def optimize_route(
-        self, route_id: str, optimization_type: str = "shortest"
-    ) -> dict:
+    def optimize_route(self, route_id: str, optimization_type: str = "shortest") -> dict:
         """Apply optimization to a route."""
         from .utils import current_timestamp
 

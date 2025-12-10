@@ -1,7 +1,7 @@
 import pytest
 
 from fleet_ops.driver_scheduling import DriverSchedulingManager
-from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.exceptions import AuthenticationError, NotFoundError, SchedulingConflictError, ValidationError
 
 
 class TestDriverScheduling:
@@ -137,7 +137,7 @@ class TestDriverScheduling:
 
     def test_access_denied(self, tmp_storage):
         mgr = DriverSchedulingManager(tmp_storage, {})
-        with pytest.raises(PermissionError):
+        with pytest.raises(AuthenticationError):
             mgr.list_items()
 
     def test_list_items(self, tmp_storage, default_config):
@@ -152,3 +152,36 @@ class TestDriverScheduling:
         )
         items = mgr.list_items()
         assert len(items) == 1
+
+    def test_scheduling_conflict(self, tmp_storage, default_config):
+        mgr = DriverSchedulingManager(tmp_storage, default_config)
+        mgr.create(
+            {
+                "driver_id": "d-1",
+                "schedule_type": "shift",
+                "shift_start": "2024-01-01T08:00:00",
+                "shift_end": "2024-01-01T16:00:00",
+            }
+        )
+        mgr.create(
+            {
+                "driver_id": "d-1",
+                "schedule_type": "shift",
+                "shift_start": "2024-01-01T12:00:00",
+                "shift_end": "2024-01-01T20:00:00",
+            }
+        )
+        with pytest.raises(SchedulingConflictError, match="conflict"):
+            mgr.check_no_conflicts("d-1")
+
+    def test_no_conflict(self, tmp_storage, default_config):
+        mgr = DriverSchedulingManager(tmp_storage, default_config)
+        mgr.create(
+            {
+                "driver_id": "d-1",
+                "schedule_type": "shift",
+                "shift_start": "2024-01-01T08:00:00",
+                "shift_end": "2024-01-01T16:00:00",
+            }
+        )
+        mgr.check_no_conflicts("d-1")

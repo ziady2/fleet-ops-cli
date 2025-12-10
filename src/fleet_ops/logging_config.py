@@ -26,9 +26,7 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(log_entry, default=str)
 
 
-def setup_logging(
-    level: str = "INFO", log_file: str | None = None
-) -> logging.Logger:
+def setup_logging(level: str = "INFO", log_file: str | None = None) -> logging.Logger:
     """Configure application logging with JSON formatter."""
     if level not in LOG_LEVELS:
         level = "INFO"

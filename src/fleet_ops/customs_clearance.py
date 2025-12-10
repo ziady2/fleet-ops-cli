@@ -55,17 +55,13 @@ class CustomsClearanceManager(BaseManager):
         """Update the status of a record."""
         from .utils import current_timestamp
 
-        with self._guarded_write(
-            "update_clearance_status", record_id
-        ) as items:
+        with self._guarded_write("update_clearance_status", record_id) as items:
             record = next((r for r in items if r["id"] == record_id), None)
             if not record:
                 raise NotFoundError(f"Record {record_id} not found")
             record["clearance_status"] = new_status
             record["updated_at"] = current_timestamp()
-        self._audit(
-            "update_clearance_status", record_id, {"new_status": new_status}
-        )
+        self._audit("update_clearance_status", record_id, {"new_status": new_status})
         return record
 
     def get_by_cargo(self, cargo_id: str) -> list:

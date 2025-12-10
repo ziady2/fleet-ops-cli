@@ -47,9 +47,7 @@ class GpsTrackingManager(BaseManager):
     def get_latest_position(self, vehicle_id: str) -> dict | None:
         """Get the latest GPS position for a vehicle."""
         items = self.list_unbound()
-        vehicle_records = [
-            r for r in items if r.get("vehicle_id") == vehicle_id
-        ]
+        vehicle_records = [r for r in items if r.get("vehicle_id") == vehicle_id]
         if not vehicle_records:
             return None
         return max(vehicle_records, key=lambda r: r.get("timestamp", ""))

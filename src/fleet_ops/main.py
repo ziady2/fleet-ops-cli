@@ -30,6 +30,13 @@ class FleetOpsApp:
             self.config.validate()
         except ConfigurationError:
             self.logger.warning("Running with incomplete configuration")
+        if not self.config.enable_metrics:
+            self.logger.info("Metrics collection disabled")
+        if self.config.backup_enabled:
+            self.logger.info(
+                "Backups enabled (interval: %ds)",
+                self.config.backup_interval,
+            )
 
     def check_health(self) -> dict:
         """Run health checks and record metrics."""

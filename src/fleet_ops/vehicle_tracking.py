@@ -1,7 +1,7 @@
 """Manager for vehicles operations."""
 
 from .base_manager import BaseManager
-from .exceptions import NotFoundError, ValidationError
+from .exceptions import AuthorizationError, DuplicateError, NotFoundError, ValidationError
 
 
 class VehicleTrackingManager(BaseManager):
@@ -83,4 +83,27 @@ class VehicleTrackingManager(BaseManager):
             vehicle["mileage"] = mileage
             vehicle["updated_at"] = current_timestamp()
         self._audit("update_mileage", vehicle_id, {"mileage": mileage})
+        return vehicle
+
+    def create_unique(self, data: dict) -> dict:
+        """Create a vehicle, raising DuplicateError if plate exists."""
+        existing = self.get_by_plate(data.get("plate_number", ""))
+        if existing:
+            raise DuplicateError(f"Vehicle with plate {data['plate_number']} already exists")
+        return self.create(data)
+
+    def decommission(self, vehicle_id: str, reason: str = "") -> dict:
+        """Decommission a vehicle. Requires admin-level access."""
+        if self.config.get("role") == "viewer":
+            raise AuthorizationError("Viewers cannot decommission vehicles")
+        from .utils import current_timestamp
+
+        with self._guarded_write("decommission", vehicle_id) as items:
+            vehicle = next((v for v in items if v["id"] == vehicle_id), None)
+            if not vehicle:
+                raise NotFoundError(f"Vehicle {vehicle_id} not found")
+            vehicle["decommissioned"] = True
+            vehicle["decommission_reason"] = reason
+            vehicle["updated_at"] = current_timestamp()
+        self._audit("decommission", vehicle_id, {"reason": reason})
         return vehicle

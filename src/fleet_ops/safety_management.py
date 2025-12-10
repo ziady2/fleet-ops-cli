@@ -49,9 +49,7 @@ class SafetyManagementManager(BaseManager):
             "vehicle_id",
         }
 
-    def update_investigation(
-        self, record_id: str, investigation_status: str
-    ) -> dict:
+    def update_investigation(self, record_id: str, investigation_status: str) -> dict:
         """Update the investigation status."""
         from .utils import current_timestamp
 

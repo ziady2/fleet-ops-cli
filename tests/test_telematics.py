@@ -1,6 +1,6 @@
 import pytest
 
-from fleet_ops.exceptions import ValidationError
+from fleet_ops.exceptions import AuthenticationError, ValidationError
 from fleet_ops.telematics import TelematicsManager
 
 
@@ -119,7 +119,7 @@ class TestTelematics:
 
     def test_access_denied(self, tmp_storage):
         mgr = TelematicsManager(tmp_storage, {})
-        with pytest.raises(PermissionError):
+        with pytest.raises(AuthenticationError):
             mgr.list_items()
 
     def test_list_items(self, tmp_storage, default_config):

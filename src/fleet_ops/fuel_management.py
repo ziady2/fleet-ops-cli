@@ -51,11 +51,7 @@ class FuelManagementManager(BaseManager):
     def get_total_cost(self, vehicle_id: str) -> float:
         """Get total fuel cost for a vehicle."""
         items = self.list_unbound()
-        return sum(
-            r.get("cost", 0)
-            for r in items
-            if r.get("vehicle_id") == vehicle_id
-        )
+        return sum(r.get("cost", 0) for r in items if r.get("vehicle_id") == vehicle_id)
 
     def add_receipt(self, record_id: str, receipt_number: str) -> dict:
         """Add a receipt number to a fuel record."""
@@ -67,7 +63,5 @@ class FuelManagementManager(BaseManager):
                 raise NotFoundError(f"Record {record_id} not found")
             record["receipt_number"] = receipt_number
             record["updated_at"] = current_timestamp()
-        self._audit(
-            "add_receipt", record_id, {"receipt_number": receipt_number}
-        )
+        self._audit("add_receipt", record_id, {"receipt_number": receipt_number})
         return record

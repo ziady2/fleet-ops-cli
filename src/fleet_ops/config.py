@@ -21,29 +21,15 @@ class Config:
         self.storage_path: str = os.environ.get("STORAGE_PATH", "./data")
         self.log_level: str = os.environ.get("LOG_LEVEL", "INFO")
         self.log_file: str = os.environ.get("LOG_FILE", "fleet_ops.log")
-        self.page_size: int = int(
-            os.environ.get("PAGE_SIZE", str(DEFAULT_PAGE_SIZE))
-        )
+        self.page_size: int = int(os.environ.get("PAGE_SIZE", str(DEFAULT_PAGE_SIZE)))
         self.max_page_size: int = MAX_PAGE_SIZE
         self.max_string_length: int = MAX_STRING_LENGTH
-        self.rate_limit_window: int = int(
-            os.environ.get("RATE_LIMIT_WINDOW", str(DEFAULT_RATE_LIMIT_WINDOW))
-        )
-        self.rate_limit_max: int = int(
-            os.environ.get("RATE_LIMIT_MAX", str(DEFAULT_RATE_LIMIT_MAX))
-        )
-        self.enable_audit: bool = (
-            os.environ.get("ENABLE_AUDIT", "true").lower() == "true"
-        )
-        self.enable_metrics: bool = (
-            os.environ.get("ENABLE_METRICS", "true").lower() == "true"
-        )
-        self.backup_enabled: bool = (
-            os.environ.get("BACKUP_ENABLED", "false").lower() == "true"
-        )
-        self.backup_interval: int = int(
-            os.environ.get("BACKUP_INTERVAL", "3600")
-        )
+        self.rate_limit_window: int = int(os.environ.get("RATE_LIMIT_WINDOW", str(DEFAULT_RATE_LIMIT_WINDOW)))
+        self.rate_limit_max: int = int(os.environ.get("RATE_LIMIT_MAX", str(DEFAULT_RATE_LIMIT_MAX)))
+        self.enable_audit: bool = os.environ.get("ENABLE_AUDIT", "true").lower() == "true"
+        self.enable_metrics: bool = os.environ.get("ENABLE_METRICS", "true").lower() == "true"
+        self.backup_enabled: bool = os.environ.get("BACKUP_ENABLED", "false").lower() == "true"
+        self.backup_interval: int = int(os.environ.get("BACKUP_INTERVAL", "3600"))
 
     def validate(self) -> None:
         """Validate that required configuration is present."""
@@ -52,9 +38,7 @@ class Config:
         if not self.api_key:
             raise ConfigurationError("API_KEY is required")
         if self.page_size < 1 or self.page_size > self.max_page_size:
-            raise ConfigurationError(
-                f"PAGE_SIZE must be between 1 and {self.max_page_size}"
-            )
+            raise ConfigurationError(f"PAGE_SIZE must be between 1 and {self.max_page_size}")
         if self.rate_limit_window < 1:
             raise ConfigurationError("RATE_LIMIT_WINDOW must be positive")
         if self.rate_limit_max < 1:

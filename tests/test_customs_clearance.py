@@ -1,7 +1,7 @@
 import pytest
 
 from fleet_ops.customs_clearance import CustomsClearanceManager
-from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.exceptions import AuthenticationError, NotFoundError, ValidationError
 
 
 class TestCustomsClearance:
@@ -75,9 +75,7 @@ class TestCustomsClearance:
         result = mgr.update_clearance_status(r["id"], "cleared")
         assert result["clearance_status"] == "cleared"
 
-    def test_update_clearance_status_not_found(
-        self, tmp_storage, default_config
-    ):
+    def test_update_clearance_status_not_found(self, tmp_storage, default_config):
         mgr = CustomsClearanceManager(tmp_storage, default_config)
         with pytest.raises(NotFoundError):
             mgr.update_clearance_status("fake-id", "cleared")
@@ -139,7 +137,7 @@ class TestCustomsClearance:
 
     def test_access_denied(self, tmp_storage):
         mgr = CustomsClearanceManager(tmp_storage, {})
-        with pytest.raises(PermissionError):
+        with pytest.raises(AuthenticationError):
             mgr.list_items()
 
     def test_list_items(self, tmp_storage, default_config):

@@ -28,9 +28,7 @@ class Storage:
                 raise StorageError(f"Collection {collection} is not a list")
             return data
         except json.JSONDecodeError as exc:
-            raise StorageError(
-                f"Corrupt data in collection {collection}"
-            ) from exc
+            raise StorageError(f"Corrupt data in collection {collection}") from exc
 
     def save(self, collection: str, data: list) -> None:
         if not isinstance(data, list):
@@ -40,9 +38,7 @@ class Storage:
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2, default=str)
         except OSError as exc:
-            raise StorageError(
-                f"Failed to write collection {collection}"
-            ) from exc
+            raise StorageError(f"Failed to write collection {collection}") from exc
 
     def exists(self, collection: str) -> bool:
         return os.path.exists(self._file_path(collection))

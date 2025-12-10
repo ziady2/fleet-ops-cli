@@ -34,9 +34,7 @@ def format_delivery(delivery: dict) -> str:
     return f"[{tracking}] {recipient} - {status}"
 
 
-def format_table(
-    items: list[dict], columns: list[str], widths: list[int] | None = None
-) -> str:
+def format_table(items: list[dict], columns: list[str], widths: list[int] | None = None) -> str:
     """Format a list of dicts as a text table."""
     if not items:
         return "No records found."
@@ -46,9 +44,7 @@ def format_table(
     separator = "-+-".join("-" * w for w in widths)
     rows = []
     for item in items:
-        row = " | ".join(
-            str(item.get(c, "")).ljust(w) for c, w in zip(columns, widths)
-        )
+        row = " | ".join(str(item.get(c, "")).ljust(w) for c, w in zip(columns, widths))
         rows.append(row)
     return "\n".join([header, separator] + rows)
 

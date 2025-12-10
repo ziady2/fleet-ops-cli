@@ -5,6 +5,8 @@ import time
 from contextlib import contextmanager
 from typing import Any, Generator
 
+from .exceptions import AuthenticationError, RateLimitError
+
 
 class BaseManager:
     """Base class for all domain managers."""
@@ -26,33 +28,27 @@ class BaseManager:
         secret = self.config.get("secret_key", "")
         api_key = self.config.get("api_key", "")
         if not secret or not api_key:
-            raise PermissionError("Missing credentials")
+            raise AuthenticationError("Missing credentials")
 
     def _check_rate_limit(self) -> None:
         with self._rate_limit_lock:
             now = time.time()
             window = self.config.get("rate_limit_window", 60)
             max_requests = self.config.get("rate_limit_max", 100)
-            self._rate_limit_timestamps = [
-                t for t in self._rate_limit_timestamps if now - t < window
-            ]
+            self._rate_limit_timestamps = [t for t in self._rate_limit_timestamps if now - t < window]
             if len(self._rate_limit_timestamps) >= max_requests:
-                raise RuntimeError("Rate limit exceeded")
+                raise RateLimitError("Rate limit exceeded")
             self._rate_limit_timestamps.append(now)
 
     @contextmanager
-    def _guarded_write(
-        self, action: str, item_id: str = ""
-    ) -> Generator[list, None, None]:
+    def _guarded_write(self, action: str, item_id: str = "") -> Generator[list, None, None]:
         self._check_access("write")
         self._check_rate_limit()
         items = self.storage.load(self._collection_name())  # type: ignore[union-attr]
         yield items
         self.storage.save(self._collection_name(), items)  # type: ignore[union-attr]
 
-    def _build_audit_entry(
-        self, action: str, item_id: str, details: dict
-    ) -> dict:
+    def _build_audit_entry(self, action: str, item_id: str, details: dict) -> dict:
         from .utils import current_timestamp, generate_id
 
         return {
@@ -64,6 +60,8 @@ class BaseManager:
         }
 
     def _audit(self, action: str, item_id: str, details: dict) -> None:
+        if not self.config.get("enable_audit", True):
+            return
         entry = self._build_audit_entry(action, item_id, details)
         audits = self.storage.load("audit_log")  # type: ignore[union-attr]
         audits.append(entry)

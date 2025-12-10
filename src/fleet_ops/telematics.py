@@ -57,8 +57,4 @@ class TelematicsManager(BaseManager):
     def get_diagnostics(self, vehicle_id: str) -> list:
         """Get diagnostic records for a vehicle."""
         items = self.list_unbound()
-        return [
-            t
-            for t in items
-            if t.get("vehicle_id") == vehicle_id and t.get("diagnostic_codes")
-        ]
+        return [t for t in items if t.get("vehicle_id") == vehicle_id and t.get("diagnostic_codes")]

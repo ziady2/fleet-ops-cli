@@ -67,7 +67,5 @@ class AnalyticsDashboardManager(BaseManager):
     def get_recent_reports(self, limit: int = 10) -> list:
         """Get the most recent reports."""
         items = self.list_unbound()
-        sorted_items = sorted(
-            items, key=lambda r: r.get("created_at", ""), reverse=True
-        )
+        sorted_items = sorted(items, key=lambda r: r.get("created_at", ""), reverse=True)
         return sorted_items[:limit]

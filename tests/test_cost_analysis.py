@@ -1,7 +1,7 @@
 import pytest
 
 from fleet_ops.cost_analysis import CostAnalysisManager
-from fleet_ops.exceptions import NotFoundError, ValidationError
+from fleet_ops.exceptions import AuthenticationError, NotFoundError, ValidationError
 
 
 class TestCostAnalysis:
@@ -137,7 +137,7 @@ class TestCostAnalysis:
 
     def test_access_denied(self, tmp_storage):
         mgr = CostAnalysisManager(tmp_storage, {})
-        with pytest.raises(PermissionError):
+        with pytest.raises(AuthenticationError):
             mgr.list_items()
 
     def test_list_items(self, tmp_storage, default_config):

@@ -48,9 +48,7 @@ class MaintenanceSchedulingManager(BaseManager):
             "vehicle_id",
         }
 
-    def complete_maintenance(
-        self, schedule_id: str, completion_notes: str = ""
-    ) -> dict:
+    def complete_maintenance(self, schedule_id: str, completion_notes: str = "") -> dict:
         """Mark a maintenance schedule as completed."""
         from .utils import current_timestamp
 
@@ -79,12 +77,7 @@ class MaintenanceSchedulingManager(BaseManager):
 
         now = current_timestamp()
         items = self.list_unbound()
-        return [
-            s
-            for s in items
-            if s.get("scheduled_date", "") < now
-            and s.get("completed_date") is None
-        ]
+        return [s for s in items if s.get("scheduled_date", "") < now and s.get("completed_date") is None]
 
     def reschedule(self, schedule_id: str, new_date: str) -> dict:
         """Reschedule a maintenance appointment."""
