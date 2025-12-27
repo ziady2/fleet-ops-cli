@@ -3,7 +3,11 @@
 import pytest
 
 from fleet_ops.exceptions import ImportError_
-from fleet_ops.importers import import_from_csv, import_from_json, read_import_file
+from fleet_ops.importers import (
+    import_from_csv,
+    import_from_json,
+    read_import_file,
+)
 
 
 class TestImportFromCsv:

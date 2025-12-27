@@ -1,7 +1,11 @@
 import pytest
 
 from fleet_ops.compliance_monitoring import ComplianceMonitoringManager
-from fleet_ops.exceptions import AuthenticationError, NotFoundError, ValidationError
+from fleet_ops.exceptions import (
+    AuthenticationError,
+    NotFoundError,
+    ValidationError,
+)
 
 
 class TestComplianceMonitoring:

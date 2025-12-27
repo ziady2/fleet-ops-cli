@@ -1,7 +1,11 @@
 import pytest
 
 from fleet_ops.analytics_dashboard import AnalyticsDashboardManager
-from fleet_ops.exceptions import AuthenticationError, NotFoundError, ValidationError
+from fleet_ops.exceptions import (
+    AuthenticationError,
+    NotFoundError,
+    ValidationError,
+)
 
 
 class TestAnalyticsDashboard:

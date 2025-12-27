@@ -1,7 +1,11 @@
 import pytest
 
 from fleet_ops.customs_clearance import CustomsClearanceManager
-from fleet_ops.exceptions import AuthenticationError, NotFoundError, ValidationError
+from fleet_ops.exceptions import (
+    AuthenticationError,
+    NotFoundError,
+    ValidationError,
+)
 
 
 class TestCustomsClearance:

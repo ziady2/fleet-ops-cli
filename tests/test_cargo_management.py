@@ -1,7 +1,11 @@
 import pytest
 
 from fleet_ops.cargo_management import CargoManagementManager
-from fleet_ops.exceptions import AuthenticationError, NotFoundError, ValidationError
+from fleet_ops.exceptions import (
+    AuthenticationError,
+    NotFoundError,
+    ValidationError,
+)
 
 
 class TestCargoManagement:

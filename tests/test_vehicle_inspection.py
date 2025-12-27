@@ -1,6 +1,10 @@
 import pytest
 
-from fleet_ops.exceptions import AuthenticationError, NotFoundError, ValidationError
+from fleet_ops.exceptions import (
+    AuthenticationError,
+    NotFoundError,
+    ValidationError,
+)
 from fleet_ops.vehicle_inspection import VehicleInspectionManager
 
 

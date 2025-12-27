@@ -1,7 +1,12 @@
 """Manager for vehicles operations."""
 
 from .base_manager import BaseManager
-from .exceptions import AuthorizationError, DuplicateError, NotFoundError, ValidationError
+from .exceptions import (
+    AuthorizationError,
+    DuplicateError,
+    NotFoundError,
+    ValidationError,
+)
 
 
 class VehicleTrackingManager(BaseManager):

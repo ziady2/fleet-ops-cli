@@ -1,6 +1,12 @@
 import pytest
 
-from fleet_ops.exceptions import AuthenticationError, AuthorizationError, DuplicateError, NotFoundError, ValidationError
+from fleet_ops.exceptions import (
+    AuthenticationError,
+    AuthorizationError,
+    DuplicateError,
+    NotFoundError,
+    ValidationError,
+)
 from fleet_ops.vehicle_tracking import VehicleTrackingManager
 
 

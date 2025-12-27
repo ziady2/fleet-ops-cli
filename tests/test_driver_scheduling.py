@@ -1,7 +1,12 @@
 import pytest
 
 from fleet_ops.driver_scheduling import DriverSchedulingManager
-from fleet_ops.exceptions import AuthenticationError, NotFoundError, SchedulingConflictError, ValidationError
+from fleet_ops.exceptions import (
+    AuthenticationError,
+    NotFoundError,
+    SchedulingConflictError,
+    ValidationError,
+)
 
 
 class TestDriverScheduling:

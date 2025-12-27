@@ -2,7 +2,11 @@
 
 from typing import Any
 
-from .constants import HEALTH_STATUS_DEGRADED, HEALTH_STATUS_OK, HEALTH_STATUS_UNHEALTHY
+from .constants import (
+    HEALTH_STATUS_DEGRADED,
+    HEALTH_STATUS_OK,
+    HEALTH_STATUS_UNHEALTHY,
+)
 
 
 class HealthChecker:

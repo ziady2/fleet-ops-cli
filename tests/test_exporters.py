@@ -5,7 +5,11 @@ import os
 import pytest
 
 from fleet_ops.exceptions import ExportError
-from fleet_ops.exporters import export_to_csv, export_to_json, write_export_file
+from fleet_ops.exporters import (
+    export_to_csv,
+    export_to_json,
+    write_export_file,
+)
 
 
 class TestExportToCsv:

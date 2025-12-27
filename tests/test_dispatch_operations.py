@@ -1,7 +1,11 @@
 import pytest
 
 from fleet_ops.dispatch_operations import DispatchOperationsManager
-from fleet_ops.exceptions import AuthenticationError, NotFoundError, ValidationError
+from fleet_ops.exceptions import (
+    AuthenticationError,
+    NotFoundError,
+    ValidationError,
+)
 
 
 class TestDispatchOperations:
