@@ -42,7 +42,7 @@ target-version = ["py310", "py311", "py312"]
 
 [tool.isort]
 profile = "black"
-line_length = 120
+line_length = 79
 
 [tool.mypy]
 python_version = "3.12"
