@@ -2,7 +2,7 @@ bandit==1.7.10
 black==24.10.0
 coverage==7.6.4
 flake8==7.1.1
-isort==5.13.2
+isort==9.0.2
 mccabe==0.7.0
 mypy==1.13.0
 mypy-extensions==1.0.0
