@@ -14,4 +14,4 @@ pycodestyle==2.12.1
 pyflakes==3.2.0
 pytest==8.3.3
 pytest-cov==6.0.0
-typing_extensions==4.12.2
+typing_extensions==4.16.0
